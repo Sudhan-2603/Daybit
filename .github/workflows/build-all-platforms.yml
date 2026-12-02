@@ -138,8 +138,7 @@ jobs:
       - name: Build frontend & Sync Android
         run: |
           cd frontend
-          npm run build
-          npx @capacitor/cli sync android || npx @capacitor/cli copy android || true
+          npm run build:android
 
       - name: Assemble Android APK with Gradle
         run: |
