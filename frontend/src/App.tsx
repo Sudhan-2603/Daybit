@@ -205,12 +205,18 @@ export function App() {
       setAuthModalOpen(false);
 
       try {
-        const [fetchedTasks, fetchedStats] = await Promise.all([
+        const [tasksRes, statsRes] = await Promise.allSettled([
           api.getTasks(),
           api.getDashboardStats(),
         ]);
-        setTasks(mergeTasksById(fetchedTasks));
-        setStats(fetchedStats);
+        if (tasksRes.status === 'fulfilled') {
+          setTasks(mergeTasksById(tasksRes.value));
+        } else {
+          console.warn('Initial task sync deferred:', tasksRes.reason);
+        }
+        if (statsRes.status === 'fulfilled') {
+          setStats(statsRes.value);
+        }
       } catch (loadErr) {
         console.warn('Initial task sync deferred:', loadErr);
       }
@@ -240,25 +246,37 @@ export function App() {
     wsUnsubscribe.current = wsService.subscribe((event) => {
       switch (event.type) {
         case 'TaskCreated':
-          setTasks((prev) => mergeTasksById([event.task], prev));
-          refreshDashboard();
+          if (event.payload) {
+            setTasks((prev) => mergeTasksById([event.payload], prev));
+            refreshDashboard();
+          }
           break;
 
         case 'TaskUpdated':
-          setTasks((prev) => mergeTasksById([event.task], prev.filter((task) => task.id !== event.task.id)));
-          refreshDashboard();
+          if (event.payload) {
+            setTasks((prev) =>
+              mergeTasksById([event.payload], prev.filter((task) => task.id !== event.payload.id))
+            );
+            refreshDashboard();
+          }
           break;
 
         case 'TaskDeleted':
-          setTasks((prev) => prev.filter((t) => t.id !== event.task_id));
-          refreshDashboard();
+          if (event.payload?.id) {
+            setTasks((prev) => prev.filter((t) => t.id !== event.payload.id));
+            refreshDashboard();
+          }
           break;
 
         case 'TaskReminder':
-          setReminderTask(event.task);
-          setReminderModalOpen(true);
-          if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification(`Daybit reminder: ${event.task.name}`, { body: 'Your task reminder is due.' });
+          if (event.payload?.task) {
+            setReminderTask(event.payload.task);
+            setReminderModalOpen(true);
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification(`Daybit reminder: ${event.payload.task.name}`, {
+                body: 'Your task reminder is due.',
+              });
+            }
           }
           break;
       }

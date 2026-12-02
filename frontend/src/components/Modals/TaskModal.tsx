@@ -66,16 +66,24 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
       if (taskToEdit.due_at) {
         const d = new Date(taskToEdit.due_at);
-        setDueDate(d.toISOString().split('T')[0]);
-        setDueTime(d.toTimeString().substring(0, 5));
+        if (!isNaN(d.getTime())) {
+          setDueDate(d.toISOString().split('T')[0]);
+          setDueTime(d.toTimeString().substring(0, 5));
+        } else {
+          setDueDate('');
+        }
       } else {
         setDueDate('');
       }
 
       if (taskToEdit.remind_at) {
         const r = new Date(taskToEdit.remind_at);
-        setRemindDate(r.toISOString().split('T')[0]);
-        setRemindTime(r.toTimeString().substring(0, 5));
+        if (!isNaN(r.getTime())) {
+          setRemindDate(r.toISOString().split('T')[0]);
+          setRemindTime(r.toTimeString().substring(0, 5));
+        } else {
+          setRemindDate('');
+        }
       } else {
         setRemindDate('');
       }

@@ -102,11 +102,11 @@ export interface TokenPair {
 }
 
 export type SyncEvent =
-  | { type: 'TaskCreated'; task: Task }
-  | { type: 'TaskUpdated'; task: Task }
-  | { type: 'TaskDeleted'; task_id: string }
-  | { type: 'TaskReminder'; task: Task }
-  | { type: 'UserInvited'; invite: Invite }
-  | { type: 'InviteResponded'; invite: Invite };
+  | { type: 'TaskCreated'; payload: Task }
+  | { type: 'TaskUpdated'; payload: Task }
+  | { type: 'TaskDeleted'; payload: { id: string } }
+  | { type: 'TaskReminder'; payload: { task: Task } }
+  | { type: 'InviteReceived'; payload: Invite }
+  | { type: 'InviteUpdated'; payload: Invite };
 
 export type MainTab = 'tasks' | 'dashboard' | 'analytics' | 'calendar' | 'profile' | 'settings';
