@@ -338,11 +338,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* Main Settings Panel */}
-      <div className={`${activeTab === 'appearance' ? 'w-full max-w-none' : 'max-w-4xl'} space-y-4 sm:space-y-6`}>
+      {/* Main Settings Panel (Full-Screen Width) */}
+      <div className="w-full max-w-none space-y-4 sm:space-y-6">
         {/* 1. GENERAL SETTINGS */}
         {activeTab === 'general' && (
-          <div className="space-y-4 sm:space-y-6 animate-linear-enter">
+          <div className="space-y-4 sm:space-y-6 animate-linear-enter w-full">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             {/* Desktop Notifications */}
             <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
@@ -410,17 +411,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </div>
                 </div>
 
-                {/* Main Toggle Switch Capsule */}
+                {/* Main Toggle Switch */}
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={startOnBoot}
                   onClick={() => handleToggleStartOnBoot(!startOnBoot)}
-                  className={`self-start sm:self-auto px-4 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 active:scale-95 ${
-                    startOnBoot
-                      ? 'bg-emerald-500 text-white shadow-xs hover:bg-emerald-600'
-                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-                  }`}
+                  className="self-start sm:self-auto inline-flex items-center gap-2.5 shrink-0 cursor-pointer"
                 >
-                  {startOnBoot ? 'Enabled' : 'Disabled'}
+                  <span
+                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-150 ${
+                      startOnBoot ? 'bg-black dark:bg-white' : 'bg-zinc-300 dark:bg-zinc-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-150 ${
+                        startOnBoot
+                          ? 'translate-x-4.5 bg-white dark:bg-black'
+                          : 'translate-x-1 bg-white dark:bg-zinc-200'
+                      }`}
+                    />
+                  </span>
+                  <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                    {startOnBoot ? 'On' : 'Off'}
+                  </span>
                 </button>
               </div>
 
@@ -429,21 +443,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 text-[11px] sm:text-xs">
                     <Laptop className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                    <span>Launch Behavior on System Startup:</span>
+                    <span>Start Minimized to Tray:</span>
                   </div>
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={startMinimized}
                     disabled={!startOnBoot}
                     onClick={() => handleToggleStartMinimized(!startMinimized)}
-                    className={`self-start sm:self-auto px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-all border ${
-                      !startOnBoot 
-                        ? 'opacity-40 cursor-not-allowed border-zinc-200 dark:border-zinc-800 text-zinc-400'
-                        : startMinimized
-                          ? 'border-emerald-500/50 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 font-bold'
-                          : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300'
+                    className={`self-start sm:self-auto inline-flex items-center gap-2 transition-opacity ${
+                      !startOnBoot ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
                     }`}
                   >
-                    {startMinimized ? '✓ Start Minimized to Tray' : 'Open Full Window on Boot'}
+                    <span
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-150 ${
+                        startMinimized && startOnBoot ? 'bg-black dark:bg-white' : 'bg-zinc-300 dark:bg-zinc-700'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-150 ${
+                          startMinimized && startOnBoot
+                            ? 'translate-x-4.5 bg-white dark:bg-black'
+                            : 'translate-x-1 bg-white dark:bg-zinc-200'
+                        }`}
+                      />
+                    </span>
+                    <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+                      {startMinimized ? 'Minimized' : 'Full Window'}
+                    </span>
                   </button>
                 </div>
 
@@ -454,6 +481,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </div>
                 )}
               </div>
+            </div>
             </div>
 
             {/* Day - Personal AI Assistance API Keys Section */}
@@ -889,14 +917,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         </button>
                         <button
                           type="button"
+                          role="switch"
+                          aria-checked={customTheme.enabled}
                           onClick={() => updateCustomTheme({ enabled: !customTheme.enabled })}
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                            customTheme.enabled
-                              ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
-                              : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
-                          }`}
+                          className="inline-flex items-center gap-2 cursor-pointer"
                         >
-                          {customTheme.enabled ? 'Enabled' : 'Enable Custom Theme'}
+                          <span
+                            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-150 ${
+                              customTheme.enabled ? 'bg-black dark:bg-white' : 'bg-zinc-300 dark:bg-zinc-700'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-150 ${
+                                customTheme.enabled
+                                  ? 'translate-x-4.5 bg-white dark:bg-black'
+                                  : 'translate-x-1 bg-white dark:bg-zinc-200'
+                              }`}
+                            />
+                          </span>
+                          <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                            {customTheme.enabled ? 'On' : 'Off'}
+                          </span>
                         </button>
                       </div>
                     </div>
