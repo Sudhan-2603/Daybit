@@ -36,7 +36,37 @@ export class ApiClient {
   }
 
   public isOfflineSession(): boolean {
-    return false;
+    return Boolean(this.accessToken && this.accessToken.startsWith('local.'));
+  }
+
+  private createLocalSession(email: string, idPrefix = 'local'): TokenPair {
+    const cleanEmail = email.trim().toLowerCase();
+    const user: User = {
+      id: `${idPrefix}_${btoa(cleanEmail).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`,
+      email: cleanEmail,
+      created_at: new Date().toISOString(),
+    };
+    const token = `local.${btoa(user.id)}.session`;
+    return {
+      access_token: token,
+      refresh_token: token,
+      user,
+    };
+  }
+
+  private isNetworkOrServerDownError(err: unknown): boolean {
+    if (!(err instanceof Error)) return true;
+    const msg = err.message.toLowerCase();
+    return (
+      err.name === 'AbortError' ||
+      msg.includes('failed to fetch') ||
+      msg.includes('networkerror') ||
+      msg.includes('network request failed') ||
+      msg.includes('load failed') ||
+      msg.includes('http error 502') ||
+      msg.includes('http error 503') ||
+      msg.includes('http error 504')
+    );
   }
 
   public setTokens(tokensOrAccess: TokenPair | string, refresh?: string) {
@@ -174,33 +204,64 @@ export class ApiClient {
   }
 
   async register(email: string, password: string, phone_number?: string): Promise<TokenPair> {
-    const data = await this.request<TokenPair>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({ email, password, phone_number }),
-    });
-    this.setTokens(data);
-    return data;
+    try {
+      const data = await this.request<TokenPair>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, phone_number }),
+      });
+      this.setTokens(data);
+      return data;
+    } catch (err) {
+      if (this.isNetworkOrServerDownError(err)) {
+        const localData = this.createLocalSession(email);
+        this.setTokens(localData);
+        return localData;
+      }
+      throw err;
+    }
   }
 
   async login(email: string, password: string): Promise<TokenPair> {
-    const data = await this.request<TokenPair>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
-    this.setTokens(data);
-    return data;
+    try {
+      const data = await this.request<TokenPair>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      this.setTokens(data);
+      return data;
+    } catch (err) {
+      if (this.isNetworkOrServerDownError(err)) {
+        const localData = this.createLocalSession(email);
+        this.setTokens(localData);
+        return localData;
+      }
+      throw err;
+    }
   }
 
-  async signInWithFirebase(idToken: string): Promise<TokenPair> {
-    const data = await this.request<TokenPair>('/auth/firebase', {
-      method: 'POST',
-      body: JSON.stringify({ id_token: idToken }),
-    });
-    this.setTokens(data);
-    return data;
+  async signInWithFirebase(idToken: string, fallbackEmail?: string | null): Promise<TokenPair> {
+    try {
+      const data = await this.request<TokenPair>('/auth/firebase', {
+        method: 'POST',
+        body: JSON.stringify({ id_token: idToken }),
+      });
+      this.setTokens(data);
+      return data;
+    } catch (err) {
+      if (fallbackEmail && this.isNetworkOrServerDownError(err)) {
+        const localData = this.createLocalSession(fallbackEmail, 'fb');
+        this.setTokens(localData);
+        return localData;
+      }
+      throw err;
+    }
   }
 
   async getMe(): Promise<User> {
+    if (this.isOfflineSession()) {
+      const existing = this.getUser();
+      if (existing) return existing;
+    }
     return this.request<User>('/auth/me');
   }
 

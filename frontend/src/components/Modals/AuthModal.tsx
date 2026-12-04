@@ -107,7 +107,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const processFirebaseUser = useCallback(async (firebaseUser: any) => {
     const idToken = await firebaseUser.getIdToken();
     try {
-      const res = await api.signInWithFirebase(idToken);
+      const res = await api.signInWithFirebase(idToken, firebaseUser.email);
       api.setTokens(res);
       const user = res.user || await api.getMe();
       if (user) {
@@ -181,9 +181,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         return;
       }
       if (code === 'auth/network-request-failed') {
-        setError('Unable to reach Google Sign-In (network error). Check your connection or sign in using Email & Password.');
+        setError('Unable to reach Google Sign-In (network error). Check your connection or sign in using Email & Password below.');
       } else if (code === 'auth/unauthorized-domain') {
-        setError('Google Sign-In is not authorized on this origin. Please sign in with Email & Password.');
+        setError('Add "tauri.localhost" to Firebase Authorised domains for desktop Google Sign-In, or sign in with Email & Password below.');
       } else {
         const message = err instanceof Error ? err.message : 'Google sign-in failed.';
         setError(message);
