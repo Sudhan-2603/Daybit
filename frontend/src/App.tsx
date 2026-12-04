@@ -8,7 +8,6 @@ import { ListView } from './components/Views/ListView';
 import { EmptyTasksView } from './components/Views/EmptyTasksView';
 import { CalendarView } from './components/Views/CalendarView';
 import { DashboardView } from './components/Views/DashboardView';
-import { LandingView } from './components/Views/LandingView';
 import { MailView } from './components/Views/MailView';
 import { ProfileView } from './components/Views/ProfileView';
 import { SettingsView } from './components/Views/SettingsView';
@@ -481,13 +480,20 @@ export function App() {
           : lightBg === 'light-mist' ? 'linear-gradient(135deg, #ffffff, #f4f4f5, #e4e4e7)' : undefined].filter(Boolean).join(', ') || undefined,
       }}
     >
-      {/* Entry Screen (shown before login when unauthenticated) */}
+      {/* Direct Login Screen (shown before login when unauthenticated) */}
       {!loading && !user ? (
-        <LandingView
+        <AuthModal
+          isOpen={true}
+          standalone
           darkMode={darkMode}
           onToggleDarkMode={toggleDarkMode}
-          onLoginClick={() => setAuthModalOpen(true)}
-          onStartFreeClick={() => setAuthModalOpen(true)}
+          onClose={() => {}}
+          onSuccess={async (u) => {
+            setUser(u);
+            api.setUser(u);
+            setAuthModalOpen(false);
+            await refreshDashboard();
+          }}
         />
       ) : (
         <>

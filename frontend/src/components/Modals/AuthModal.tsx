@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Lock, Mail, UserPlus, LogIn, Sparkles, CheckCircle2, UserCheck, AlertCircle } from 'lucide-react';
+import { X, Lock, Mail, UserPlus, LogIn, Sparkles, CheckCircle2, UserCheck, AlertCircle, Sun, Moon } from 'lucide-react';
+import daybitLogo from '../../assets/daybit-logo.png';
 import { api } from '../../services/api';
 import { firebaseAuth, googleProvider } from '../../services/firebase';
 import { signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'firebase/auth';
@@ -9,9 +10,19 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (user: User) => void;
+  standalone?: boolean;
+  darkMode?: boolean;
+  onToggleDarkMode?: () => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  standalone = false,
+  darkMode = false,
+  onToggleDarkMode,
+}) => {
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -169,19 +180,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen && !standalone) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-linear-enter">
-      <div 
+    <div
+      className={
+        standalone
+          ? 'min-h-screen w-full flex flex-col items-center justify-center p-4 relative animate-linear-enter'
+          : 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-linear-enter'
+      }
+    >
+      {standalone && onToggleDarkMode && (
+        <button
+          type="button"
+          onClick={onToggleDarkMode}
+          aria-label="Toggle theme"
+          className="absolute top-4 right-4 sm:top-6 sm:right-6 p-2.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors shadow-xs"
+        >
+          {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
+      )}
+      <div
         className="w-full max-w-sm backdrop-blur-2xl bg-white/95 dark:bg-black/95 rounded-3xl shadow-2xl border border-zinc-200/80 dark:border-zinc-800 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200/60 dark:border-zinc-800">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-black dark:bg-white flex items-center justify-center text-white dark:text-black shadow-xs">
-              <Sparkles className="w-4 h-4" />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <img
+              src={daybitLogo}
+              alt="Daybit"
+              className="w-9 h-9 rounded-2xl object-contain bg-zinc-100 dark:bg-zinc-900 p-1 shadow-xs"
+            />
             <div>
               <h3 className="text-base font-bold text-black dark:text-white">
                 {isRegister ? 'Create Daybit Account' : 'Welcome to Daybit'}
@@ -189,12 +218,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               <p className="text-[11px] text-zinc-400">Sign in to access your personal workspace</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-full text-zinc-400 hover:text-black dark:hover:text-white transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {!standalone && (
+            <button
+              onClick={onClose}
+              className="p-1 rounded-full text-zinc-400 hover:text-black dark:hover:text-white transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">

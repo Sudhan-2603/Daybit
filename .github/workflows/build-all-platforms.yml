@@ -47,6 +47,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist-windows | Out-Null
+          if (Test-Path "src-tauri/target/release/daybit.exe") {
+            Copy-Item "src-tauri/target/release/daybit.exe" -Destination "dist-windows/Daybit.exe" -Force
+          }
           Get-ChildItem -Path . -Recurse -Include *.msi, *setup.exe | Where-Object { $_.FullName -notlike "*node_modules*" } | ForEach-Object {
             Copy-Item $_.FullName -Destination dist-windows/ -Force
           }
@@ -71,7 +74,7 @@ jobs:
       - name: Install Linux Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev build-essential curl wget file libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf squashfs-tools libfuse2
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev build-essential curl wget file libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf squashfs-tools libfuse2 zstd
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -97,10 +100,48 @@ jobs:
         run: |
           npx @tauri-apps/cli build --bundles deb,appimage || npx @tauri-apps/cli build --bundles deb
 
-      - name: Organize Linux Release Binaries
+      - name: Organize Linux Release Binaries (Ubuntu .deb, Arch .pkg.tar.zst & .AppImage)
         run: |
           mkdir -p dist-linux
           find . -type f \( -name "*.deb" -o -name "*.AppImage" \) ! -path "*/node_modules/*" -exec cp {} dist-linux/ \; || true
+
+          # Build native Arch Linux .pkg.tar.zst package with Daybit logo
+          BIN_PATH=$(find src-tauri/target/release -maxdepth 1 -type f -executable ! -name "*.so" ! -name "*.d" | head -n 1)
+          if [ -n "$BIN_PATH" ]; then
+            ARCH_STAGE=$(mktemp -d)
+            mkdir -p "$ARCH_STAGE/usr/bin" "$ARCH_STAGE/usr/share/applications" "$ARCH_STAGE/usr/share/icons/hicolor/128x128/apps" "$ARCH_STAGE/usr/share/icons/hicolor/256x256/apps"
+            cp "$BIN_PATH" "$ARCH_STAGE/usr/bin/daybit"
+            chmod 755 "$ARCH_STAGE/usr/bin/daybit"
+            cp src-tauri/icons/128x128.png "$ARCH_STAGE/usr/share/icons/hicolor/128x128/apps/daybit.png"
+            cp src-tauri/icons/128x128@2x.png "$ARCH_STAGE/usr/share/icons/hicolor/256x256/apps/daybit.png"
+            cat > "$ARCH_STAGE/usr/share/applications/daybit.desktop" <<'EOF'
+          [Desktop Entry]
+          Name=Daybit
+          Comment=Minimalist Real-Time Task Management Suite
+          Exec=/usr/bin/daybit
+          Icon=daybit
+          Type=Application
+          Categories=Utility;Office;
+          StartupNotify=true
+          EOF
+            SIZE_BYTES=$(du -sb "$ARCH_STAGE/usr" | awk '{print $1}')
+            cat > "$ARCH_STAGE/.PKGINFO" <<EOF
+          pkgname = daybit
+          pkgbase = daybit
+          pkgver = 0.2.0-1
+          pkgdesc = Daybit - Minimalist, Real-Time Task Management Suite
+          url = https://github.com/Sudhan-2603/Daybit
+          builddate = $(date +%s)
+          packager = Daybit CI <ci@daybit.app>
+          size = $SIZE_BYTES
+          arch = x86_64
+          license = MIT
+          depend = webkit2gtk-4.1
+          depend = gtk3
+          depend = libayatana-appindicator
+          EOF
+            tar --zstd -cf "dist-linux/daybit-0.2.0-1-x86_64.pkg.tar.zst" -C "$ARCH_STAGE" .PKGINFO usr
+          fi
           ls -la dist-linux/
 
       - name: Upload Linux Artifacts (Ubuntu & Arch)
@@ -149,7 +190,11 @@ jobs:
       - name: Organize Android APK Release
         run: |
           mkdir -p dist-android
-          find frontend/android -name "*.apk" -exec cp {} dist-android/Daybit-v0.2.0.apk \; || true
+          APK_FILE=$(find frontend/android -name "*.apk" | head -n 1)
+          if [ -n "$APK_FILE" ]; then
+            cp "$APK_FILE" dist-android/Daybit.apk
+            cp "$APK_FILE" dist-android/Daybit-v0.2.0.apk
+          fi
           ls -la dist-android/
 
       - name: Upload Android APK Artifact
@@ -185,10 +230,10 @@ jobs:
             Multi-platform native builds for Daybit - Minimalist, Real-Time Task Management Suite.
 
             ### 📦 All-Platform Installers & Binaries:
-            - **🪟 Windows:** Download `Daybit-Setup.exe` (NSIS) or `Daybit.msi` for full installation on Windows 10 & 11.
+            - **🪟 Windows:** Download `Daybit.exe` (standalone with Daybit logo), `Daybit-Setup.exe` (NSIS), or `Daybit.msi` for Windows 10 & 11.
             - **🐧 Ubuntu / Debian:** Install `daybit_0.2.0_amd64.deb` using `sudo dpkg -i daybit_0.2.0_amd64.deb`.
-            - **🐧 Arch Linux / Universal Linux:** Run `Daybit-0.2.0.AppImage` using `chmod +x Daybit-0.2.0.AppImage && ./Daybit-0.2.0.AppImage`.
-            - **📱 Mobile Android:** Download and tap `Daybit-v0.2.0.apk` to install on Android (Android 7.0 - 14+).
+            - **🐧 Arch Linux:** Install `daybit-0.2.0-1-x86_64.pkg.tar.zst` using `sudo pacman -U daybit-0.2.0-1-x86_64.pkg.tar.zst` or run `Daybit-0.2.0.AppImage`.
+            - **📱 Mobile Android:** Download and tap `Daybit.apk` (`Daybit-v0.2.0.apk`) to install on Android (Android 7.0 - 14+).
 
             ### ✨ What's New in v0.2.0:
             - **Connect Day - Personal AI Assistance:** Programmatic API Key Generator in Settings (General) with full Tasks access scope and instant copy.
