@@ -28,6 +28,7 @@ import { FeedbackModal } from './components/Modals/FeedbackModal';
 
 import type { Task, Place, TaskStatus, User, DashboardStats, CreateTaskDto, UpdateTaskDto } from './types';
 import { api } from './services/api';
+import { applyCustomTheme, loadCustomTheme } from './services/customTheme';
 import { archiveCurrentDeviceSession, recordActiveDeviceSession } from './services/deviceSession';
 import { loadUserPrefs, shouldSkipRemindersToday } from './services/userPrefs';
 import { wsService } from './services/websocket';
@@ -135,6 +136,10 @@ export function App() {
     document.documentElement.style.backgroundColor = activeColor;
     document.body.style.backgroundColor = activeColor;
   }, [darkMode, darkBg, lightBg]);
+
+  useEffect(() => {
+    applyCustomTheme(loadCustomTheme(user?.id));
+  }, [user?.id]);
   const accentHex: Record<string, string> = { blue: '#3b82f6', green: '#22c55e', amber: '#f59e0b', rose: '#f43f5e', violet: '#8b5cf6' };
   const accentOverlay = accentHex[backgroundAccent] ? `radial-gradient(ellipse at top right, ${accentHex[backgroundAccent]}20, transparent 55%)` : undefined;
 

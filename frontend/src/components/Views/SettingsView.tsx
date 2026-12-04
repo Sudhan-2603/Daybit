@@ -27,11 +27,18 @@ import {
   PlusSquare,
   Award,
   AlarmClock,
+  RotateCcw,
 } from 'lucide-react';
 import type { TasksViewMode } from '../Modals/SettingsModal';
 import type { User } from '../../types';
 import { LANGUAGES, SupportedLanguage } from '../../services/i18n';
 import { UserPreferencesSections, type AppearancePrefSection } from './UserPreferencesSections';
+import {
+  DEFAULT_CUSTOM_THEME,
+  loadCustomTheme,
+  saveCustomTheme,
+  type CustomThemeConfig,
+} from '../../services/customTheme';
 
 type AppearanceSectionId = 'theme' | AppearancePrefSection;
 
@@ -90,6 +97,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [activeTab, setActiveTab] = useState<'general' | 'appearance'>('general');
   const [appearanceSection, setAppearanceSection] = useState<AppearanceSectionId>('theme');
   const [appearanceAnim, setAppearanceAnim] = useState<'enter' | 'exit'>('enter');
+  const [customTheme, setCustomTheme] = useState<CustomThemeConfig>(() => loadCustomTheme(user?.id));
+
+  useEffect(() => {
+    setCustomTheme(loadCustomTheme(user?.id));
+  }, [user?.id]);
+
+  const updateCustomTheme = (patch: Partial<CustomThemeConfig>) => {
+    setCustomTheme((prev) => {
+      const next = { ...prev, ...patch };
+      saveCustomTheme(user?.id, next);
+      return next;
+    });
+  };
 
   const switchAppearanceSection = (next: AppearanceSectionId) => {
     if (next === appearanceSection) return;
@@ -841,6 +861,81 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           <span className="text-[9.5px] sm:text-[10px] text-zinc-400">Pure #000000</span>
                         </div>
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Custom Theme Builder (Under Appearance Theme) */}
+                  <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-xs sm:text-sm font-bold text-black dark:text-white">
+                          Custom Theme
+                        </h3>
+                        <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                          Customize each module, card, border, text, and button element with hex color codes
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            saveCustomTheme(user?.id, DEFAULT_CUSTOM_THEME);
+                            setCustomTheme(DEFAULT_CUSTOM_THEME);
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          Reset
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateCustomTheme({ enabled: !customTheme.enabled })}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                            customTheme.enabled
+                              ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
+                              : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+                          }`}
+                        >
+                          {customTheme.enabled ? 'Enabled' : 'Enable Custom Theme'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {[
+                        { key: 'appBg' as const, label: 'App Background', desc: 'Main page background' },
+                        { key: 'moduleBg' as const, label: 'Modules & Sections', desc: 'Headers, sidebars & panels' },
+                        { key: 'cardBg' as const, label: 'Cards', desc: 'Task, dashboard & settings cards' },
+                        { key: 'borderColor' as const, label: 'Borders & Dividers', desc: 'Card & input outlines' },
+                        { key: 'textColor' as const, label: 'Text Elements', desc: 'Headings & body copy' },
+                        { key: 'accentColor' as const, label: 'Buttons & Accents', desc: 'Primary buttons & badges' },
+                        { key: 'accentTextColor' as const, label: 'Button Text', desc: 'Text inside primary buttons' },
+                      ].map((item) => (
+                        <div
+                          key={item.key}
+                          className="p-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 space-y-2"
+                        >
+                          <div>
+                            <span className="text-xs font-bold text-black dark:text-white block">{item.label}</span>
+                            <span className="text-[10px] text-zinc-400">{item.desc}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={/^#[0-9a-fA-F]{6}$/.test(customTheme[item.key]) ? customTheme[item.key] : '#000000'}
+                              onChange={(e) => updateCustomTheme({ [item.key]: e.target.value, enabled: true })}
+                              className="w-8 h-8 rounded-lg border border-zinc-200 dark:border-zinc-700 cursor-pointer bg-transparent p-0.5 shrink-0"
+                            />
+                            <input
+                              type="text"
+                              value={customTheme[item.key]}
+                              onChange={(e) => updateCustomTheme({ [item.key]: e.target.value, enabled: true })}
+                              placeholder="#000000"
+                              className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-black dark:text-white focus:outline-none focus:border-black dark:focus:border-white"
+                            />
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
