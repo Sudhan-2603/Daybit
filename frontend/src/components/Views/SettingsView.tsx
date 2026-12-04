@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Sun, 
   Moon, 
@@ -25,7 +25,9 @@ import {
   X
 } from 'lucide-react';
 import type { TasksViewMode } from '../Modals/SettingsModal';
+import type { User } from '../../types';
 import { LANGUAGES, SupportedLanguage } from '../../services/i18n';
+import { UserPreferencesSections } from './UserPreferencesSections';
 
 interface ApiKeyRecord {
   id: string;
@@ -37,6 +39,7 @@ interface ApiKeyRecord {
 }
 
 interface SettingsViewProps {
+  user?: User | null;
   darkMode: boolean;
   onToggleDarkMode: () => void;
   tasksViewMode: TasksViewMode;
@@ -58,6 +61,7 @@ interface SettingsViewProps {
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
+  user,
   darkMode,
   onToggleDarkMode,
   tasksViewMode,
@@ -85,24 +89,40 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return 'unsupported';
   });
 
-  // Auto-start on system boot / startup
+  const userScope = user?.id || 'default';
+  const bootSysKey = `daybit_autostart_system.${userScope}`;
+  const bootMinKey = `daybit_autostart_minimized.${userScope}`;
+  const apiKeysStorageKey = `daybit_api_keys.${userScope}`;
+
+  // Auto-start on system boot / startup (per user)
   const [startOnBoot, setStartOnBoot] = useState<boolean>(() => {
-    return localStorage.getItem('daybit_autostart_system') === 'true';
+    return localStorage.getItem(bootSysKey) === 'true';
   });
   const [startMinimized, setStartMinimized] = useState<boolean>(() => {
-    return localStorage.getItem('daybit_autostart_minimized') === 'true';
+    return localStorage.getItem(bootMinKey) === 'true';
   });
   const [bootStatusMsg, setBootStatusMsg] = useState<string>('');
 
-  // API Keys for Day - Personal AI Assistance
+  // API Keys for Day - Personal AI Assistance (per user)
   const [apiKeys, setApiKeys] = useState<ApiKeyRecord[]>(() => {
     try {
-      const stored = localStorage.getItem('daybit_api_keys');
+      const stored = localStorage.getItem(apiKeysStorageKey) || localStorage.getItem('daybit_api_keys');
       return stored ? JSON.parse(stored) : [];
     } catch {
       return [];
     }
   });
+
+  useEffect(() => {
+    setStartOnBoot(localStorage.getItem(bootSysKey) === 'true');
+    setStartMinimized(localStorage.getItem(bootMinKey) === 'true');
+    try {
+      const stored = localStorage.getItem(apiKeysStorageKey) || localStorage.getItem('daybit_api_keys');
+      setApiKeys(stored ? JSON.parse(stored) : []);
+    } catch {
+      setApiKeys([]);
+    }
+  }, [bootSysKey, bootMinKey, apiKeysStorageKey]);
   const [newKeyName, setNewKeyName] = useState<string>('');
   const [newKeyDescription, setNewKeyDescription] = useState<string>('');
   const [successNotification, setSuccessNotification] = useState<string>('');
@@ -150,7 +170,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const updated = [newRecord, ...apiKeys];
     setApiKeys(updated);
     try {
-      localStorage.setItem('daybit_api_keys', JSON.stringify(updated));
+      localStorage.setItem(apiKeysStorageKey, JSON.stringify(updated));
     } catch (err) {
       console.warn('Failed to persist API keys to localStorage', err);
     }
@@ -173,7 +193,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const updated = apiKeys.filter((k) => k.id !== id);
     setApiKeys(updated);
     try {
-      localStorage.setItem('daybit_api_keys', JSON.stringify(updated));
+      localStorage.setItem(apiKeysStorageKey, JSON.stringify(updated));
     } catch (err) {
       console.warn('Failed to update API keys in localStorage', err);
     }
@@ -181,13 +201,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleToggleStartOnBoot = (val: boolean) => {
     setStartOnBoot(val);
-    localStorage.setItem('daybit_autostart_system', String(val));
+    localStorage.setItem(bootSysKey, String(val));
     setBootStatusMsg(val ? 'Startup enabled: Daybit will start when system turns on' : 'Startup disabled: Daybit will launch manually');
     setTimeout(() => setBootStatusMsg(''), 3000);
   };
 
   const handleToggleStartMinimized = (val: boolean) => {
     setStartMinimized(val);
+    localStorage.setItem(bootMinKey, String(val));
     localStorage.setItem('daybit_autostart_minimized', String(val));
     setBootStatusMsg('Startup preference saved');
     setTimeout(() => setBootStatusMsg(''), 2500);
@@ -838,6 +859,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 ))}
               </div>
             </div>
+
+            {/* Sidebar, Quick Add, Productivity, Reminders & Notifications (Per-User) */}
+            <UserPreferencesSections userId={user?.id} userEmail={user?.email} />
           </div>
         )}
 

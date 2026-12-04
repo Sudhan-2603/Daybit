@@ -651,6 +651,7 @@ export function App() {
             {/* 5. Settings Screen (Full Dedicated Screen) */}
             {activeTab === 'settings' && (
               <SettingsView
+                user={user}
                 darkMode={darkMode}
                 onToggleDarkMode={toggleDarkMode}
                 tasksViewMode={tasksViewMode}
