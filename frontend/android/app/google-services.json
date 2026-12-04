@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "119520094804",
+    "project_id": "fity-500005",
+    "storage_bucket": "fity-500005.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:119520094804:android:b8241c978cbcb0f7e9dbc1",
+        "android_client_info": {
+          "package_name": "daybit.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "119520094804-9clcvsc3ueu0o2j374u892c8nu3e2oua.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhKBy4Iv16g5Q7sLu-76hR0d23D0NatSo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "107814413589467453908",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

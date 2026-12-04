@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Daybit</string>
     <string name="title_activity_main">Daybit</string>
-    <string name="package_name">app.daybit.taskmanager</string>
-    <string name="custom_url_scheme">app.daybit.taskmanager</string>
+    <string name="package_name">daybit.app</string>
+    <string name="custom_url_scheme">daybit.app</string>
 </resources>

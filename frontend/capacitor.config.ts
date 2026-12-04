@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'app.daybit.taskmanager',
+  appId: 'daybit.app',
   appName: 'Daybit',
   webDir: 'dist',
   server: {
