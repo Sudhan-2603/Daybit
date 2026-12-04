@@ -599,6 +599,7 @@ export function App() {
             {/* 3b. Mail & Inbox Section */}
             {activeTab === 'mail' && (
               <MailView
+                user={user}
                 tasks={tasks}
                 onSelectTask={(task) => {
                   setTaskToEdit(task);

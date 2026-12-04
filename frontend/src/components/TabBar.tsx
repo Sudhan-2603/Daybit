@@ -47,7 +47,7 @@ export const TabBar: React.FC<TabBarProps> = ({
               }`}
             >
               <CheckSquare className="w-3.5 h-3.5 shrink-0" />
-              {activeTab === 'tasks' && <span>Tasks</span>}
+              {activeTab === 'tasks' && <span className="hidden md:inline">Tasks</span>}
             </button>
 
             <button
@@ -60,7 +60,7 @@ export const TabBar: React.FC<TabBarProps> = ({
               }`}
             >
               <BarChart2 className="w-3.5 h-3.5 shrink-0" />
-              {(activeTab === 'dashboard' || activeTab === 'calendar') && <span>Dashboard</span>}
+              {(activeTab === 'dashboard' || activeTab === 'calendar') && <span className="hidden md:inline">Dashboard</span>}
             </button>
 
             <button
@@ -73,7 +73,7 @@ export const TabBar: React.FC<TabBarProps> = ({
               }`}
             >
               <Mail className="w-3.5 h-3.5 shrink-0" />
-              {activeTab === 'mail' && <span>Mail</span>}
+              {activeTab === 'mail' && <span className="hidden md:inline">Mail</span>}
             </button>
           </div>
 
