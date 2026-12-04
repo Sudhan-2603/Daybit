@@ -7,7 +7,7 @@ type StatusListener = () => void;
 const getWebSocketBase = (): string | null => {
   if (import.meta.env.VITE_WS_URL) return import.meta.env.VITE_WS_URL;
 
-  const apiBase = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:4000' : 'https://daybit.onrender.com');
+  const apiBase = (import.meta.env.VITE_API_URL || '').trim() || 'https://daybit.onrender.com';
   if (!apiBase) return null;
 
   try {
