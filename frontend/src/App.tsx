@@ -28,6 +28,7 @@ import { FeedbackModal } from './components/Modals/FeedbackModal';
 
 import type { Task, Place, TaskStatus, User, DashboardStats, CreateTaskDto, UpdateTaskDto } from './types';
 import { api } from './services/api';
+import { archiveCurrentDeviceSession, recordActiveDeviceSession } from './services/deviceSession';
 import { wsService } from './services/websocket';
 import { getRedirectResult } from 'firebase/auth';
 import { firebaseAuth } from './services/firebase';
@@ -204,6 +205,9 @@ export function App() {
       }
 
       setUser(currentUser);
+      if (currentUser?.id) {
+        recordActiveDeviceSession(currentUser.id);
+      }
       setAuthModalOpen(false);
 
       try {
@@ -442,6 +446,7 @@ export function App() {
   };
 
   const handleLogout = () => {
+    archiveCurrentDeviceSession(user?.id);
     api.logout();
     setUser(null);
     setTasks([]);
@@ -735,6 +740,7 @@ export function App() {
         onSuccess={(u) => {
           setUser(u);
           api.setUser(u);
+          recordActiveDeviceSession(u.id);
           setAuthModalOpen(false);
           api.getTasks().then((t) => setTasks(mergeTasksById(t))).catch(console.warn);
           api.getDashboardStats().then(setStats).catch(console.warn);

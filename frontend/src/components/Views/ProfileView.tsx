@@ -12,8 +12,18 @@ import {
   Plus,
   Trash2,
   Check,
+  Clock,
+  Terminal,
 } from 'lucide-react';
 import type { User, Task } from '../../types';
+import {
+  clearPreviousSessions,
+  getOrCreateDeviceId,
+  recordActiveDeviceSession,
+  revokeDeviceSession,
+  type DeviceCategory,
+  type DeviceSessionRecord,
+} from '../../services/deviceSession';
 
 interface ProfileViewProps {
   user: User | null;
@@ -50,9 +60,38 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenSettings,
   onLogout,
 }) => {
-  const agent = navigator.userAgent;
-  const currentDevice = /Android/i.test(agent) ? 'Android device' : /iPhone|iPad/i.test(agent) ? 'Apple mobile device' : /Windows/i.test(agent) ? 'Windows device' : /Mac OS/i.test(agent) ? 'Mac device' : /Linux/i.test(agent) ? 'Linux device' : 'Current device';
-  const devices = [{ id: 'current-session', name: currentDevice, platform: navigator.platform || 'Browser session', isCurrent: true, lastActive: 'Active now', ip: 'Current session', icon: /Android|iPhone|iPad/i.test(agent) ? <Smartphone className="w-5 h-5" /> : /Mac OS|Linux/i.test(agent) ? <Laptop className="w-5 h-5" /> : <Monitor className="w-5 h-5" /> }];
+  const currentDeviceId = getOrCreateDeviceId();
+  const [sessionState, setSessionState] = useState<{
+    activeDevices: DeviceSessionRecord[];
+    previousSessions: DeviceSessionRecord[];
+  }>(() => recordActiveDeviceSession(user?.id));
+
+  useEffect(() => {
+    setSessionState(recordActiveDeviceSession(user?.id));
+  }, [user?.id]);
+
+  const getDeviceIcon = (category: DeviceCategory) => {
+    switch (category) {
+      case 'Mobile':
+        return <Smartphone className="w-5 h-5" />;
+      case 'Linux':
+        return <Terminal className="w-5 h-5" />;
+      case 'macOS':
+        return <Laptop className="w-5 h-5" />;
+      case 'Windows':
+      default:
+        return <Monitor className="w-5 h-5" />;
+    }
+  };
+
+  const handleRevokeDevice = (sessionId: string) => {
+    setSessionState(revokeDeviceSession(user?.id, sessionId));
+  };
+
+  const handleClearPrevious = () => {
+    const empty = clearPreviousSessions(user?.id);
+    setSessionState((prev) => ({ ...prev, previousSessions: empty }));
+  };
 
   const completedCount = tasks.filter((t) => t.status === 'Complete').length;
 
@@ -390,7 +429,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
 
-        {/* Right 2 Columns: Connected Devices & Active Sessions */}
+        {/* Right 2 Columns: Connected Devices & Previous Sessions */}
         <div className="lg:col-span-2 space-y-6">
           <div style={{ animationDelay: '120ms' }} className="animate-module-enter p-6 rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
             <div className="flex items-center justify-between mb-5">
@@ -399,77 +438,155 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   Connected Devices & Sessions
                 </h3>
                 <p className="text-xs text-zinc-400">
-                  Current sign-in status for this device
+                  Real connected devices across Windows, Linux, and Mobile
                 </p>
               </div>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
-                {devices.length} Active Devices
+                {sessionState.activeDevices.length} Active {sessionState.activeDevices.length === 1 ? 'Device' : 'Devices'}
               </span>
             </div>
 
             <div className="space-y-3.5">
-              {devices.map((device) => (
-                <div
-                  key={device.id}
-                  className={`p-4 rounded-2xl border transition-all duration-150 ${
-                    device.isCurrent
-                      ? 'border-black dark:border-white bg-zinc-50/90 dark:bg-zinc-900/80 shadow-sm'
-                      : 'border-zinc-200/80 dark:border-zinc-800 bg-white/50 dark:bg-zinc-950/40'
-                  }`}
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        device.isCurrent
-                          ? 'bg-black text-white dark:bg-white dark:text-black'
-                          : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
-                      }`}>
-                        {device.icon}
+              {sessionState.activeDevices.map((device) => {
+                const isCurrent = device.id === currentDeviceId;
+                return (
+                  <div
+                    key={device.id}
+                    className={`p-4 rounded-2xl border transition-all duration-150 ${
+                      isCurrent
+                        ? 'border-black dark:border-white bg-zinc-50/90 dark:bg-zinc-900/80 shadow-sm'
+                        : 'border-zinc-200/80 dark:border-zinc-800 bg-white/50 dark:bg-zinc-950/40'
+                    }`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3.5">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          isCurrent
+                            ? 'bg-black text-white dark:bg-white dark:text-black'
+                            : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                        }`}>
+                          {getDeviceIcon(device.category)}
+                        </div>
+
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="text-sm font-bold text-black dark:text-white">
+                              {device.name}
+                            </h4>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                              {device.category}
+                            </span>
+                            {isCurrent && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white">
+                                Current Device
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                            {device.platform}
+                          </p>
+                        </div>
                       </div>
 
+                      <div className="flex items-center justify-between sm:justify-end gap-4 text-xs pt-2 sm:pt-0 border-t sm:border-0 border-zinc-100 dark:border-zinc-800">
+                        <div className="text-right">
+                          <span className={`block text-xs font-semibold ${
+                            isCurrent ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'
+                          }`}>
+                            {isCurrent ? 'Active now' : new Date(device.lastActiveAt).toLocaleString()}
+                          </span>
+                          <span className="text-[10px] text-zinc-400 font-mono">
+                            {device.client}
+                          </span>
+                        </div>
+
+                        {!isCurrent && (
+                          <button
+                            type="button"
+                            onClick={() => handleRevokeDevice(device.id)}
+                            className="px-3 py-1 rounded-full text-[11px] font-semibold border border-zinc-200 dark:border-zinc-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 transition-colors"
+                          >
+                            Revoke
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Previous Sessions Section (Under Connected Devices) */}
+          <div style={{ animationDelay: '180ms' }} className="animate-module-enter p-6 rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h3 className="text-base font-bold text-black dark:text-white">
+                  Previous Sessions
+                </h3>
+                <p className="text-xs text-zinc-400">
+                  Previously connected devices and signed-out sessions
+                </p>
+              </div>
+              {sessionState.previousSessions.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearPrevious}
+                  className="text-[11px] font-semibold px-3 py-1 rounded-full border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                >
+                  Clear History
+                </button>
+              )}
+            </div>
+
+            {sessionState.previousSessions.length > 0 ? (
+              <div className="space-y-3">
+                {sessionState.previousSessions.map((prev, idx) => (
+                  <div
+                    key={`${prev.id}-${prev.endedAt || idx}`}
+                    className="p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center shrink-0">
+                        {getDeviceIcon(prev.category)}
+                      </div>
                       <div>
                         <div className="flex items-center gap-2">
                           <h4 className="text-sm font-bold text-black dark:text-white">
-                            {device.name}
+                            {prev.name}
                           </h4>
-                          {device.isCurrent && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white">
-                              Current Device
-                            </span>
-                          )}
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-200/70 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                            {prev.category}
+                          </span>
                         </div>
                         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                          {device.platform}
+                          {prev.platform}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-4 text-xs pt-2 sm:pt-0 border-t sm:border-0 border-zinc-100 dark:border-zinc-800">
-                      <div className="text-right">
-                        <span className={`block text-xs font-semibold ${
-                          device.isCurrent ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400'
-                        }`}>
-                          {device.lastActive}
-                        </span>
-                        <span className="text-[10px] text-zinc-400 font-mono">
-                          {device.ip}
-                        </span>
-                      </div>
-
-                      {!device.isCurrent && (
-                        <button
-                          type="button"
-                          onClick={() => alert(`Session for ${device.name} revoked.`)}
-                          className="px-3 py-1 rounded-full text-[11px] font-semibold border border-zinc-200 dark:border-zinc-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 transition-colors"
-                        >
-                          Revoke
-                        </button>
-                      )}
+                    <div className="text-left sm:text-right text-xs text-zinc-400 flex items-center sm:block gap-2">
+                      <span className="inline-flex items-center gap-1 font-medium text-zinc-500 dark:text-zinc-400">
+                        <Clock className="w-3 h-3" />
+                        {prev.endedAt
+                          ? new Date(prev.endedAt).toLocaleString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : new Date(prev.lastActiveAt).toLocaleString()}
+                      </span>
+                      <span className="block text-[10px] text-zinc-400">Ended session</span>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 py-8 text-center text-xs text-zinc-400">
+                No previous sessions recorded yet. Signing out or revoking a device will appear here.
+              </div>
+            )}
           </div>
         </div>
       </div>
