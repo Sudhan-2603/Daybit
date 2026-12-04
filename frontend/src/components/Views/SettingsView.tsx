@@ -39,6 +39,7 @@ import {
   saveCustomTheme,
   type CustomThemeConfig,
 } from '../../services/customTheme';
+import { AnimatedToggleSwitch } from '../AnimatedToggleSwitch';
 
 type AppearanceSectionId = 'theme' | AppearancePrefSection;
 
@@ -412,30 +413,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
 
                 {/* Main Toggle Switch */}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={startOnBoot}
-                  onClick={() => handleToggleStartOnBoot(!startOnBoot)}
-                  className="self-start sm:self-auto inline-flex items-center gap-2.5 shrink-0 cursor-pointer"
-                >
-                  <span
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-150 ${
-                      startOnBoot ? 'bg-black dark:bg-white' : 'bg-zinc-300 dark:bg-zinc-700'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-150 ${
-                        startOnBoot
-                          ? 'translate-x-4.5 bg-white dark:bg-black'
-                          : 'translate-x-1 bg-white dark:bg-zinc-200'
-                      }`}
-                    />
-                  </span>
-                  <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
-                    {startOnBoot ? 'On' : 'Off'}
-                  </span>
-                </button>
+                <AnimatedToggleSwitch
+                  checked={startOnBoot}
+                  onChange={() => handleToggleStartOnBoot(!startOnBoot)}
+                  label={startOnBoot ? 'On' : 'Off'}
+                />
               </div>
 
               {/* Startup Options & Status Details */}
@@ -445,33 +427,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <Laptop className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                     <span>Start Minimized to Tray:</span>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={startMinimized}
+                  <AnimatedToggleSwitch
+                    checked={startMinimized && startOnBoot}
                     disabled={!startOnBoot}
-                    onClick={() => handleToggleStartMinimized(!startMinimized)}
-                    className={`self-start sm:self-auto inline-flex items-center gap-2 transition-opacity ${
-                      !startOnBoot ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
-                    }`}
-                  >
-                    <span
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-150 ${
-                        startMinimized && startOnBoot ? 'bg-black dark:bg-white' : 'bg-zinc-300 dark:bg-zinc-700'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-150 ${
-                          startMinimized && startOnBoot
-                            ? 'translate-x-4.5 bg-white dark:bg-black'
-                            : 'translate-x-1 bg-white dark:bg-zinc-200'
-                        }`}
-                      />
-                    </span>
-                    <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
-                      {startMinimized ? 'Minimized' : 'Full Window'}
-                    </span>
-                  </button>
+                    onChange={() => handleToggleStartMinimized(!startMinimized)}
+                    label={startMinimized ? 'Minimized' : 'Full Window'}
+                  />
                 </div>
 
                 {bootStatusMsg && (
@@ -915,30 +876,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           <RotateCcw className="w-3 h-3" />
                           Reset
                         </button>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={customTheme.enabled}
-                          onClick={() => updateCustomTheme({ enabled: !customTheme.enabled })}
-                          className="inline-flex items-center gap-2 cursor-pointer"
-                        >
-                          <span
-                            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-150 ${
-                              customTheme.enabled ? 'bg-black dark:bg-white' : 'bg-zinc-300 dark:bg-zinc-700'
-                            }`}
-                          >
-                            <span
-                              className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-150 ${
-                                customTheme.enabled
-                                  ? 'translate-x-4.5 bg-white dark:bg-black'
-                                  : 'translate-x-1 bg-white dark:bg-zinc-200'
-                              }`}
-                            />
-                          </span>
-                          <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
-                            {customTheme.enabled ? 'On' : 'Off'}
-                          </span>
-                        </button>
+                        <AnimatedToggleSwitch
+                          checked={customTheme.enabled}
+                          onChange={() => updateCustomTheme({ enabled: !customTheme.enabled })}
+                          label={customTheme.enabled ? 'On' : 'Off'}
+                        />
                       </div>
                     </div>
 

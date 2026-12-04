@@ -25,40 +25,14 @@ import {
   type UserPreferencesState,
 } from '../../services/userPrefs';
 import { QuickAddFormCustomizer } from './QuickAddFormCustomizer';
+import { AnimatedToggleSwitch } from '../AnimatedToggleSwitch';
 
 export type AppearancePrefSection = 'sidebar' | 'quickAdd' | 'productivity' | 'reminders' | 'notifications';
 
 const ALL_QUICK_ACTIONS = ['Project', 'Date', 'Assignee', 'Attachment', 'Priority', 'Reminders', 'Labels', 'Deadline', 'Location'];
 const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-const ToggleSwitch: React.FC<{ checked: boolean; onChange: () => void; label?: string }> = ({
-  checked,
-  onChange,
-  label,
-}) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    onClick={onChange}
-    className="inline-flex items-center gap-2.5 group cursor-pointer"
-  >
-    <span
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-150 ${
-        checked ? 'bg-black dark:bg-white' : 'bg-zinc-300 dark:bg-zinc-700'
-      }`}
-    >
-      <span
-        className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-150 ${
-          checked
-            ? 'translate-x-4.5 bg-white dark:bg-black'
-            : 'translate-x-1 bg-white dark:bg-zinc-200'
-        }`}
-      />
-    </span>
-    {label && <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{label}</span>}
-  </button>
-);
+const ToggleSwitch = AnimatedToggleSwitch;
 
 const CheckboxPill: React.FC<{ checked: boolean; onChange: () => void }> = ({ checked, onChange }) => (
   <button
