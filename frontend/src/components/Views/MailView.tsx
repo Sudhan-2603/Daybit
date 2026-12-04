@@ -9,10 +9,12 @@ import {
   LayoutGrid,
   LogOut,
   Mail,
+  Paperclip,
   Plus,
   RefreshCw,
   Search,
   Tag,
+  X,
 } from 'lucide-react';
 import type { Place, Task, User } from '../../types';
 import {
@@ -65,19 +67,22 @@ export const MailView: React.FC<MailViewProps> = ({
   const [gmailToken, setGmailToken] = useState<string | null>(storedGmail.accessToken);
   const [gmailEmail, setGmailEmail] = useState<string | null>(storedGmail.email);
   const [gmailMessages, setGmailMessages] = useState<GmailMessage[]>([]);
+  const [gmailNextPageToken, setGmailNextPageToken] = useState<string | undefined>(undefined);
+  const [selectedGmailMsg, setSelectedGmailMsg] = useState<GmailMessage | null>(null);
   const [gmailLoading, setGmailLoading] = useState(false);
   const [gmailError, setGmailError] = useState<string | null>(null);
 
   const connectedEmail = gmailEmail || user?.email || 'Not connected';
 
-  const loadGmailMessages = useCallback(async (tokenToUse?: string | null, q?: string) => {
+  const loadGmailMessages = useCallback(async (tokenToUse?: string | null, q?: string, pageToken?: string) => {
     const token = tokenToUse ?? gmailToken;
     if (!token) return;
     setGmailLoading(true);
     setGmailError(null);
     try {
-      const msgs = await fetchGmailInbox(token, 15, q || 'in:inbox');
-      setGmailMessages(msgs);
+      const page = await fetchGmailInbox(token, 25, q || 'in:inbox', pageToken);
+      setGmailMessages((prev) => (pageToken ? [...prev, ...page.messages] : page.messages));
+      setGmailNextPageToken(page.nextPageToken);
     } catch (err: any) {
       setGmailError(err?.message || 'Failed to load Gmail messages.');
       if (!getStoredGmailSession().accessToken) {
@@ -444,7 +449,8 @@ export const MailView: React.FC<MailViewProps> = ({
                     gmailMessages.map((msg) => (
                       <div
                         key={msg.id}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border border-zinc-200/80 bg-white/90 p-3.5 transition-all hover:border-zinc-400 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-600"
+                        onClick={() => setSelectedGmailMsg(msg)}
+                        className="cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border border-zinc-200/80 bg-white/90 p-3.5 transition-all hover:border-black dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-white"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
@@ -454,6 +460,12 @@ export const MailView: React.FC<MailViewProps> = ({
                             <p className="truncate text-xs sm:text-sm font-bold text-black dark:text-white">
                               {msg.subject}
                             </p>
+                            {msg.attachments.length > 0 && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                                <Paperclip className="h-2.5 w-2.5" />
+                                {msg.attachments.length}
+                              </span>
+                            )}
                           </div>
                           <p className="mt-0.5 truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                             {msg.from}
@@ -471,7 +483,10 @@ export const MailView: React.FC<MailViewProps> = ({
                           {onCreateTaskFromEmail && (
                             <button
                               type="button"
-                              onClick={() => onCreateTaskFromEmail(msg.subject, `From: ${msg.from}\n\n${msg.snippet}`)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onCreateTaskFromEmail(msg.subject, `From: ${msg.from}\n\n${msg.body || msg.snippet}`);
+                              }}
                               className="inline-flex items-center gap-1 rounded-full bg-black px-2.5 py-1 text-[10px] font-semibold text-white transition hover:opacity-85 dark:bg-white dark:text-black"
                             >
                               <Plus className="h-3 w-3" />
@@ -481,6 +496,19 @@ export const MailView: React.FC<MailViewProps> = ({
                         </div>
                       </div>
                     ))
+                  )}
+
+                  {gmailNextPageToken && (
+                    <div className="pt-2 text-center">
+                      <button
+                        type="button"
+                        disabled={gmailLoading}
+                        onClick={() => loadGmailMessages(gmailToken, 'in:inbox', gmailNextPageToken)}
+                        className="rounded-full border border-zinc-200 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      >
+                        {gmailLoading ? 'Loading...' : 'Load More Emails'}
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
@@ -564,6 +592,94 @@ export const MailView: React.FC<MailViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Full Email Detail Modal */}
+      {selectedGmailMsg && (
+        <div
+          onClick={() => setSelectedGmailMsg(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md animate-linear-enter"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-module-enter flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-zinc-200/80 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-zinc-800 dark:bg-zinc-950/95"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-zinc-200/70 px-6 py-4 dark:border-zinc-800">
+              <div className="min-w-0">
+                <h3 className="text-base sm:text-lg font-bold text-black dark:text-white">
+                  {selectedGmailMsg.subject}
+                </h3>
+                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  From: <span className="font-semibold text-zinc-800 dark:text-zinc-200">{selectedGmailMsg.from}</span>
+                </p>
+                {selectedGmailMsg.to && (
+                  <p className="text-[11px] text-zinc-400">To: {selectedGmailMsg.to}</p>
+                )}
+                {selectedGmailMsg.date && (
+                  <p className="text-[11px] text-zinc-400">{selectedGmailMsg.date}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedGmailMsg(null)}
+                className="rounded-full p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-black dark:hover:bg-zinc-800 dark:hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <pre className="whitespace-pre-wrap font-sans text-xs sm:text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
+                {selectedGmailMsg.body || selectedGmailMsg.snippet}
+              </pre>
+
+              {selectedGmailMsg.attachments.length > 0 && (
+                <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    Attachments ({selectedGmailMsg.attachments.length})
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedGmailMsg.attachments.map((att, i) => (
+                      <span
+                        key={i}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                      >
+                        <Paperclip className="h-3 w-3" />
+                        {att.filename}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-zinc-200/70 px-6 py-3.5 dark:border-zinc-800">
+              {onCreateTaskFromEmail && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCreateTaskFromEmail(
+                      selectedGmailMsg.subject,
+                      `From: ${selectedGmailMsg.from}\n\n${selectedGmailMsg.body || selectedGmailMsg.snippet}`
+                    );
+                    setSelectedGmailMsg(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-black px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 dark:bg-white dark:text-black"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Convert to Task
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSelectedGmailMsg(null)}
+                className="rounded-full border border-zinc-200 px-4 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

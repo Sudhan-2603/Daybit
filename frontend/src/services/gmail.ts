@@ -1,19 +1,36 @@
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { firebaseAuth } from './firebase';
 
+export interface GmailAttachment {
+  filename: string;
+  mimeType: string;
+  size: number;
+}
+
 export interface GmailMessage {
   id: string;
   threadId: string;
   subject: string;
   from: string;
+  to: string;
   date: string;
   snippet: string;
+  body: string;
   unread: boolean;
   labelIds: string[];
+  attachments: GmailAttachment[];
+}
+
+export interface GmailInboxPage {
+  messages: GmailMessage[];
+  nextPageToken?: string;
+  resultSizeEstimate?: number;
 }
 
 const GMAIL_TOKEN_KEY = 'daybit.gmail_access_token';
 const GMAIL_EMAIL_KEY = 'daybit.gmail_email';
+export const GOOGLE_GMAIL_API_KEY =
+  import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyAyrC1S8pwDBHDDN8xQlttqVRv4T-eWnU4';
 
 const gmailProvider = new GoogleAuthProvider();
 gmailProvider.addScope('https://www.googleapis.com/auth/gmail.readonly');
@@ -53,13 +70,84 @@ function getHeader(headers: { name: string; value: string }[] | undefined, key: 
   return match?.value || '';
 }
 
+function decodeBase64Url(data: string): string {
+  try {
+    const base64 = data.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = base64.length % 4;
+    const padded = pad ? base64 + '='.repeat(4 - pad) : base64;
+    const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+    return new TextDecoder('utf-8').decode(bytes);
+  } catch {
+    return '';
+  }
+}
+
+function stripHtmlTags(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function extractBodyAndAttachments(payload: any): { body: string; attachments: GmailAttachment[] } {
+  let plainText = '';
+  let htmlText = '';
+  const attachments: GmailAttachment[] = [];
+
+  const walk = (part: any) => {
+    if (!part) return;
+    if (part.filename && part.filename.trim().length > 0) {
+      attachments.push({
+        filename: part.filename,
+        mimeType: part.mimeType || 'application/octet-stream',
+        size: part.body?.size || 0,
+      });
+    }
+    if (part.mimeType === 'text/plain' && part.body?.data && !plainText) {
+      plainText = decodeBase64Url(part.body.data);
+    } else if (part.mimeType === 'text/html' && part.body?.data && !htmlText) {
+      htmlText = decodeBase64Url(part.body.data);
+    }
+    if (Array.isArray(part.parts)) {
+      part.parts.forEach(walk);
+    }
+  };
+
+  walk(payload);
+
+  if (!plainText && !htmlText && payload?.body?.data) {
+    plainText = decodeBase64Url(payload.body.data);
+  }
+
+  const body = plainText.trim() || (htmlText ? stripHtmlTags(htmlText) : '');
+  return { body, attachments };
+}
+
 export async function fetchGmailInbox(
   accessToken: string,
-  maxResults = 15,
-  query = 'in:inbox'
-): Promise<GmailMessage[]> {
+  maxResults = 25,
+  query = 'in:inbox',
+  pageToken?: string
+): Promise<GmailInboxPage> {
+  const params = new URLSearchParams({
+    maxResults: String(maxResults),
+    q: query,
+    key: GOOGLE_GMAIL_API_KEY,
+  });
+  if (pageToken) {
+    params.set('pageToken', pageToken);
+  }
+
   const listRes = await fetch(
-    `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${maxResults}&q=${encodeURIComponent(query)}`,
+    `https://gmail.googleapis.com/gmail/v1/users/me/messages?${params.toString()}`,
     {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -79,12 +167,18 @@ export async function fetchGmailInbox(
 
   const listJson = await listRes.json();
   const messageRefs: { id: string; threadId: string }[] = listJson.messages || [];
-  if (messageRefs.length === 0) return [];
+  if (messageRefs.length === 0) {
+    return {
+      messages: [],
+      nextPageToken: listJson.nextPageToken,
+      resultSizeEstimate: listJson.resultSizeEstimate || 0,
+    };
+  }
 
   const details = await Promise.all(
     messageRefs.map(async (ref) => {
       const msgRes = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${ref.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`,
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${ref.id}?format=full&key=${encodeURIComponent(GOOGLE_GMAIL_API_KEY)}`,
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,
@@ -95,18 +189,27 @@ export async function fetchGmailInbox(
       const msg = await msgRes.json();
       const headers = msg.payload?.headers as { name: string; value: string }[] | undefined;
       const labelIds: string[] = msg.labelIds || [];
+      const { body, attachments } = extractBodyAndAttachments(msg.payload);
+
       return {
         id: msg.id,
         threadId: msg.threadId,
         subject: getHeader(headers, 'Subject') || '(No Subject)',
         from: getHeader(headers, 'From') || 'Unknown sender',
+        to: getHeader(headers, 'To') || '',
         date: getHeader(headers, 'Date') || '',
         snippet: msg.snippet || '',
+        body: body || msg.snippet || '',
         unread: labelIds.includes('UNREAD'),
         labelIds,
+        attachments,
       } satisfies GmailMessage;
     })
   );
 
-  return details.filter((item): item is GmailMessage => item !== null);
+  return {
+    messages: details.filter((item): item is GmailMessage => item !== null),
+    nextPageToken: listJson.nextPageToken,
+    resultSizeEstimate: listJson.resultSizeEstimate,
+  };
 }
