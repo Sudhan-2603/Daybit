@@ -137,8 +137,8 @@ Expand any workspace view below to inspect **Light** and **Dark** themes side-by
     <td width="40%" align="center"><strong>Create / Edit Task Modal</strong></td>
   </tr>
   <tr>
-    <td><img src="Screenshots/tasks-kanban-light.png" alt="Daybit Tasks Kanban Workflow" /></td>
-    <td><img src="Screenshots/create-task-modal.png" alt="Create New Task Modal" /></td>
+    <td><img src="Screenshots/Screenshot 2026-12-04 203610.png" alt="Daybit Tasks Kanban Workflow" /></td>
+    <td><img src="Screenshots/Screenshot 2026-12-04 203826.png" alt="Create New Task Modal" /></td>
   </tr>
 </table>
 
