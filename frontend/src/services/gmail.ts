@@ -64,6 +64,41 @@ export async function connectGmail(): Promise<{ accessToken: string; email: stri
   return { accessToken, email };
 }
 
+export async function connectGmailWithToken(
+  accessToken: string,
+  fallbackEmail?: string
+): Promise<{ accessToken: string; email: string }> {
+  const cleanToken = accessToken.trim();
+  if (!cleanToken) {
+    throw new Error('Please enter a valid Gmail OAuth access token.');
+  }
+
+  let resolvedEmail = fallbackEmail?.trim() || 'Connected Gmail';
+  try {
+    const profileRes = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/profile?key=${encodeURIComponent(GOOGLE_GMAIL_API_KEY)}`,
+      {
+        headers: { Authorization: `Bearer ${cleanToken}` },
+      }
+    );
+    if (profileRes.ok) {
+      const profile = await profileRes.json();
+      if (profile.emailAddress) {
+        resolvedEmail = profile.emailAddress;
+      }
+    } else if (profileRes.status === 401) {
+      throw new Error('Invalid or expired Gmail OAuth access token.');
+    }
+  } catch (err: any) {
+    if (err?.message?.includes('Invalid or expired')) throw err;
+  }
+
+  localStorage.setItem(GMAIL_TOKEN_KEY, cleanToken);
+  localStorage.setItem(GMAIL_EMAIL_KEY, resolvedEmail);
+
+  return { accessToken: cleanToken, email: resolvedEmail };
+}
+
 function getHeader(headers: { name: string; value: string }[] | undefined, key: string): string {
   if (!headers) return '';
   const match = headers.find((h) => h.name.toLowerCase() === key.toLowerCase());

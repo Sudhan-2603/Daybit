@@ -19,6 +19,7 @@ import {
 import type { Place, Task, User } from '../../types';
 import {
   connectGmail,
+  connectGmailWithToken,
   disconnectGmail,
   fetchGmailInbox,
   getStoredGmailSession,
@@ -71,6 +72,8 @@ export const MailView: React.FC<MailViewProps> = ({
   const [selectedGmailMsg, setSelectedGmailMsg] = useState<GmailMessage | null>(null);
   const [gmailLoading, setGmailLoading] = useState(false);
   const [gmailError, setGmailError] = useState<string | null>(null);
+  const [showTokenInput, setShowTokenInput] = useState(false);
+  const [manualToken, setManualToken] = useState('');
 
   const connectedEmail = gmailEmail || user?.email || 'Not connected';
 
@@ -120,6 +123,23 @@ export const MailView: React.FC<MailViewProps> = ({
     setGmailEmail(null);
     setGmailMessages([]);
     setGmailError(null);
+  };
+
+  const handleManualTokenConnect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGmailLoading(true);
+    setGmailError(null);
+    try {
+      const session = await connectGmailWithToken(manualToken, user?.email);
+      setGmailToken(session.accessToken);
+      setGmailEmail(session.email);
+      setManualToken('');
+      setShowTokenInput(false);
+      await loadGmailMessages(session.accessToken);
+    } catch (err: any) {
+      setGmailError(err?.message || 'Could not connect with access token.');
+      setGmailLoading(false);
+    }
   };
 
   const todayStart = useMemo(() => {
@@ -403,28 +423,64 @@ export const MailView: React.FC<MailViewProps> = ({
           {activeSection === 'inbox' && (
             <div className="mb-5">
               {!gmailToken ? (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-white dark:bg-white dark:text-black">
-                      <Mail className="h-4 w-4" />
+                <div className="space-y-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-white dark:bg-white dark:text-black">
+                        <Mail className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-xs sm:text-sm font-bold text-black dark:text-white">
+                          Connect Gmail API
+                        </p>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          Read your live Gmail inbox messages inside Daybit and turn emails into tasks.
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs sm:text-sm font-bold text-black dark:text-white">
-                        Connect Gmail API
-                      </p>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                        Read your live Gmail inbox messages inside Daybit and turn emails into tasks.
-                      </p>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setShowTokenInput((prev) => !prev)}
+                        className="rounded-full border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      >
+                        {showTokenInput ? 'Hide Token' : 'Use OAuth Token'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleConnectGmail}
+                        disabled={gmailLoading}
+                        className="rounded-full bg-black px-4 py-2 text-xs font-semibold text-white transition-all hover:opacity-90 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-black"
+                      >
+                        {gmailLoading ? 'Connecting...' : 'Connect Gmail'}
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleConnectGmail}
-                    disabled={gmailLoading}
-                    className="shrink-0 rounded-full bg-black px-4 py-2 text-xs font-semibold text-white transition-all hover:opacity-90 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-black"
-                  >
-                    {gmailLoading ? 'Connecting...' : 'Connect Gmail'}
-                  </button>
+
+                  {gmailError && (
+                    <div className="rounded-xl border border-zinc-300 bg-white p-3 text-xs text-zinc-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
+                      {gmailError}
+                    </div>
+                  )}
+
+                  {showTokenInput && (
+                    <form onSubmit={handleManualTokenConnect} className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <input
+                        type="password"
+                        value={manualToken}
+                        onChange={(e) => setManualToken(e.target.value)}
+                        placeholder="Paste Gmail OAuth 2.0 Access Token (ya29....)"
+                        className="flex-1 rounded-full border border-zinc-200 bg-white px-4 py-2 text-xs text-black placeholder:text-zinc-400 focus:border-black focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-white dark:focus:border-white"
+                      />
+                      <button
+                        type="submit"
+                        disabled={gmailLoading || !manualToken.trim()}
+                        className="rounded-full bg-black px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50 dark:bg-white dark:text-black"
+                      >
+                        Connect Token
+                      </button>
+                    </form>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2">
