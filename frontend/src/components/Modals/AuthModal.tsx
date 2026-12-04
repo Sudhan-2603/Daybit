@@ -162,11 +162,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     };
   }, [processFirebaseUser]);
 
+  const isTauriApp = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+  const isCapacitorNative =
+    typeof window !== 'undefined' && Boolean((window as any).Capacitor?.isNativePlatform?.());
+
   const handleGoogleSignIn = async (useRedirect = false) => {
     setError(null);
     setOauthLoading(true);
     try {
-      if (useRedirect) {
+      if (isCapacitorNative) {
+        setError('Google Sign-In is blocked inside Android WebViews without a native SHA-1 OAuth client. Please sign in with Email & Password or Continue Offline below.');
+        return;
+      }
+
+      if (useRedirect && !isTauriApp) {
         await signInWithRedirect(firebaseAuth, googleProvider);
         return;
       }
@@ -175,7 +184,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         const result = await signInWithPopup(firebaseAuth, googleProvider);
         await processFirebaseUser(result.user);
       } catch (popupErr: any) {
-        if (popupErr?.code === 'auth/popup-blocked' || popupErr?.message?.includes('popup-blocked')) {
+        if (!isTauriApp && (popupErr?.code === 'auth/popup-blocked' || popupErr?.message?.includes('popup-blocked'))) {
           console.warn('Popup blocked by browser. Falling back to redirect sign-in...');
           setError('Sign-in pop-up was blocked. Redirecting directly to Google...');
           await signInWithRedirect(firebaseAuth, googleProvider);
