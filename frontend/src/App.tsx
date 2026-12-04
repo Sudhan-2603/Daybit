@@ -8,6 +8,7 @@ import { ListView } from './components/Views/ListView';
 import { EmptyTasksView } from './components/Views/EmptyTasksView';
 import { CalendarView } from './components/Views/CalendarView';
 import { DashboardView } from './components/Views/DashboardView';
+import { MailView } from './components/Views/MailView';
 import { ProfileView } from './components/Views/ProfileView';
 import { SettingsView } from './components/Views/SettingsView';
 
@@ -592,6 +593,20 @@ export function App() {
                 onRefresh={refreshDashboard}
                 onOpenCalendar={() => changeTabWithTransition('calendar')}
                 onOpenCalculator={() => changeTabWithTransition('calendar')}
+                onOpenMail={() => changeTabWithTransition('mail')}
+              />
+            )}
+
+            {/* 3b. Mail & Inbox Section */}
+            {activeTab === 'mail' && (
+              <MailView
+                tasks={tasks}
+                onSelectTask={(task) => {
+                  setTaskToEdit(task);
+                  setTaskModalOpen(true);
+                }}
+                onToggleComplete={handleToggleComplete}
+                onBackToDashboard={() => changeTabWithTransition('dashboard')}
               />
             )}
 
