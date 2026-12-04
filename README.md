@@ -118,7 +118,7 @@ Expand any workspace view below to inspect **Light** and **Dark** themes side-by
   </tr>
   <tr>
     <td><img src="Screenshots/Screenshot 2026-12-04 203619.png" alt="Daybit Dashboard Light Theme" /></td>
-    <td><img src="Screenshots/dashboard-dark.png" alt="Daybit Dashboard Dark Theme" /></td>
+    <td><img src="Screenshots/Screenshot 2026-12-04 203834.png" alt="Daybit Dashboard Dark Theme" /></td>
   </tr>
 </table>
 
