@@ -80,9 +80,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   };
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 sm:py-6">
+    <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6">
       {/* Calendar Header with Back to Dashboard & Light Grey Capsule Controls */}
-      <div style={{ animationDelay: '0ms' }} className="animate-module-enter flex flex-wrap items-center justify-between gap-3 mb-5 backdrop-blur-xl bg-white/75 dark:bg-zinc-950/60 p-4 rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
+      <div style={{ animationDelay: '0ms' }} className="animate-module-enter flex flex-wrap items-center justify-between gap-3 mb-5 backdrop-blur-xl bg-white/75 dark:bg-zinc-950/60 p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
         <div className="flex items-center gap-3">
           {onBackToDashboard && (
             <button
@@ -105,7 +105,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 p-1 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl sm:rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800">
           <button
             onClick={() => setCurrentDate(new Date(2026, 10, 10))}
             className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors duration-150 ${

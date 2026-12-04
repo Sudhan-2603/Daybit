@@ -1,4 +1,4 @@
-export type QuickAddFieldId =
+export type BuiltInQuickAddFieldId =
   | 'taskName'
   | 'description'
   | 'placeStatus'
@@ -8,6 +8,15 @@ export type QuickAddFieldId =
   | 'reminderDateTime'
   | 'ringtoneTags'
   | 'attachmentsAssignees';
+
+export type QuickAddFieldId = BuiltInQuickAddFieldId | string;
+
+export interface CustomQuickAddField {
+  id: string;
+  type: 'text' | 'number';
+  label: string;
+  placeholder: string;
+}
 
 export const DEFAULT_FORM_ORDER: QuickAddFieldId[] = [
   'taskName',
@@ -38,6 +47,7 @@ export interface UserPreferencesState {
     showActionLabels: boolean;
     showDescription: boolean;
     formOrder: QuickAddFieldId[];
+    customFields: CustomQuickAddField[];
   };
   productivity: {
     dailyGoal: number;
@@ -92,6 +102,7 @@ export const DEFAULT_USER_PREFS: UserPreferencesState = {
     showActionLabels: true,
     showDescription: true,
     formOrder: DEFAULT_FORM_ORDER,
+    customFields: [],
   },
   productivity: {
     dailyGoal: 5,
@@ -132,7 +143,11 @@ export function loadUserPrefs(userId?: string | null): UserPreferencesState {
         ...DEFAULT_USER_PREFS,
         ...parsed,
         sidebar: { ...DEFAULT_USER_PREFS.sidebar, ...parsed.sidebar },
-        quickAdd: { ...DEFAULT_USER_PREFS.quickAdd, ...parsed.quickAdd },
+        quickAdd: {
+          ...DEFAULT_USER_PREFS.quickAdd,
+          ...parsed.quickAdd,
+          customFields: Array.isArray(parsed.quickAdd?.customFields) ? parsed.quickAdd.customFields : [],
+        },
         productivity: { ...DEFAULT_USER_PREFS.productivity, ...parsed.productivity },
         reminders: { ...DEFAULT_USER_PREFS.reminders, ...parsed.reminders },
         notifications: { ...DEFAULT_USER_PREFS.notifications, ...parsed.notifications },

@@ -50,10 +50,12 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [attachmentCount, setAttachmentCount] = useState(0);
   const [attachmentNames, setAttachmentNames] = useState<string[]>([]);
   const [assigneesStr, setAssigneesStr] = useState('');
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
 
   const quickAddPrefs = loadUserPrefs(userId).quickAdd;
   const showAttachments = quickAddPrefs.activeActions.includes('Attachment');
   const showAssignees = quickAddPrefs.activeActions.includes('Assignee');
+  const customFields = quickAddPrefs.customFields || [];
   const formOrder: QuickAddFieldId[] =
     quickAddPrefs.formOrder && quickAddPrefs.formOrder.length > 0
       ? quickAddPrefs.formOrder
@@ -71,6 +73,12 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setBetweenAlerts('');
       setAttachmentCount(taskToEdit.attachment_count || 0);
       setAttachmentNames([]);
+      try {
+        const savedCustom = localStorage.getItem(`daybit.task_custom_fields.${taskToEdit.id}`);
+        setCustomValues(savedCustom ? JSON.parse(savedCustom) : {});
+      } catch {
+        setCustomValues({});
+      }
       if (Array.isArray(taskToEdit.assignees)) {
         setAssigneesStr(taskToEdit.assignees.join(', '));
       } else if (typeof taskToEdit.assignees === 'string') {
@@ -137,6 +145,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setAttachmentCount(0);
       setAttachmentNames([]);
       setAssigneesStr('');
+      setCustomValues({});
     }
   }, [taskToEdit, defaultStatus, defaultDate, isOpen]);
 
@@ -184,6 +193,12 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       attachment_count: attachmentCount > 0 ? attachmentCount : undefined,
       assignees: assignees.length > 0 ? assignees : undefined,
     };
+
+    if (taskToEdit?.id && Object.keys(customValues).length > 0) {
+      try {
+        localStorage.setItem(`daybit.task_custom_fields.${taskToEdit.id}`, JSON.stringify(customValues));
+      } catch {}
+    }
 
     onSave(payload, !!taskToEdit, taskToEdit?.id);
     onClose();
@@ -521,6 +536,33 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     )}
                   </div>
                 );
+
+              default: {
+                const customField = customFields.find((f) => f.id === fieldId);
+                if (!customField) return null;
+                return (
+                  <div key={customField.id}>
+                    <label className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                      <span>{customField.label}</span>
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500">
+                        {customField.type}
+                      </span>
+                    </label>
+                    <input
+                      type={customField.type === 'number' ? 'number' : 'text'}
+                      value={customValues[customField.id] || ''}
+                      onChange={(e) =>
+                        setCustomValues((prev) => ({
+                          ...prev,
+                          [customField.id]: e.target.value,
+                        }))
+                      }
+                      placeholder={customField.placeholder}
+                      className={inputClass}
+                    />
+                  </div>
+                );
+              }
             }
           })}
 

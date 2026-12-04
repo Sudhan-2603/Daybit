@@ -21,6 +21,7 @@ import {
   loadUserPrefs,
   PROJECT_NOTIFICATION_EVENTS,
   saveUserPrefs,
+  type CustomQuickAddField,
   type QuickAddFieldId,
   type UserPreferencesState,
 } from '../../services/userPrefs';
@@ -269,16 +270,17 @@ export const UserPreferencesSections: React.FC<{
 
           <QuickAddFormCustomizer
             formOrder={prefs.quickAdd.formOrder}
-            onSaveFormOrder={(order: QuickAddFieldId[]) =>
+            customFields={prefs.quickAdd.customFields || []}
+            onSaveFormOrder={(order: QuickAddFieldId[], customFields: CustomQuickAddField[]) =>
               updatePrefs((p) => ({
                 ...p,
-                quickAdd: { ...p.quickAdd, formOrder: order },
+                quickAdd: { ...p.quickAdd, formOrder: order, customFields },
               }))
             }
             onResetFormOrder={() =>
               updatePrefs((p) => ({
                 ...p,
-                quickAdd: { ...DEFAULT_USER_PREFS.quickAdd },
+                quickAdd: { ...DEFAULT_USER_PREFS.quickAdd, customFields: [] },
               }))
             }
           />

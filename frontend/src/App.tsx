@@ -529,7 +529,7 @@ export function App() {
       />
 
       {/* Main Workspace Section */}
-      <main className={`flex-1 flex flex-col w-full pb-24 md:pb-0 animate-linear-${sectionTransition}`}>
+      <main className={`flex-1 flex flex-col w-full overflow-x-hidden pb-24 md:pb-0 animate-linear-${sectionTransition}`}>
         {loading ? (
           <div className="flex-1 flex items-center justify-center min-h-[400px]">
             <div className="flex flex-col items-center gap-3">
@@ -623,6 +623,7 @@ export function App() {
               <DashboardView
                 stats={stats}
                 tasks={tasks}
+                user={user}
                 onRefresh={refreshDashboard}
                 onOpenCalendar={() => changeTabWithTransition('calendar')}
                 onOpenCalculator={() => changeTabWithTransition('calendar')}

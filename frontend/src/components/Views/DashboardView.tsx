@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Calculator, CalendarDays, CheckCircle2, Clock3, ListTodo, RotateCcw } from 'lucide-react';
-import type { DashboardStats, Task } from '../../types';
+import type { DashboardStats, Task, User } from '../../types';
 
 interface DashboardViewProps {
   stats: DashboardStats | null;
   tasks: Task[];
+  user?: User | null;
   onRefresh: () => void;
   onOpenCalendar?: () => void;
   onOpenCalculator?: () => void;
@@ -18,8 +19,11 @@ const toDateKey = (date: Date) => {
   return `${y}-${m}-${d}`;
 };
 
-const getContributionLevelClass = (count: number) => {
+const getContributionLevelClass = (count: number, isLoggedInDay = false) => {
   if (count <= 0) {
+    if (isLoggedInDay) {
+      return 'bg-emerald-100/80 dark:bg-emerald-950/60 border border-emerald-300/80 dark:border-emerald-800/80';
+    }
     return 'bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-800/80';
   }
   if (count === 1) {
@@ -37,16 +41,43 @@ const getContributionLevelClass = (count: number) => {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   stats,
   tasks,
+  user,
   onRefresh,
   onOpenCalendar,
   onOpenCalculator,
 }) => {
-  const [hoveredCell, setHoveredCell] = useState<{ key: string; count: number; label: string } | null>(null);
+  const [hoveredCell, setHoveredCell] = useState<{ key: string; count: number; label: string; isLoggedInDay?: boolean } | null>(null);
 
   const [today] = useState(() => new Date());
   const todayYear = today.getFullYear();
   const todayMonth = today.getMonth();
   const todayDate = today.getDate();
+  const todayKey = toDateKey(today);
+  const isLoggedIn = Boolean(user?.id);
+
+  // Record & load login dates for the authenticated user
+  const loginDates = useMemo(() => {
+    if (!user?.id) return [];
+    const storageKey = `daybit.login_dates.${user.id}`;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      const parsed: string[] = raw ? JSON.parse(raw) : [];
+      const next = Array.isArray(parsed) ? [...parsed] : [];
+      if (!next.includes(todayKey)) {
+        next.push(todayKey);
+      }
+      return next;
+    } catch {
+      return [todayKey];
+    }
+  }, [user?.id, todayKey]);
+
+  useEffect(() => {
+    if (!user?.id || loginDates.length === 0) return;
+    try {
+      localStorage.setItem(`daybit.login_dates.${user.id}`, JSON.stringify(loginDates));
+    } catch {}
+  }, [user?.id, loginDates]);
   const dayStart = new Date(todayYear, todayMonth, todayDate).getTime();
   const complete = tasks.filter((task) => task.status === 'Complete');
   const active = tasks.filter((task) => task.status !== 'Complete');
@@ -63,17 +94,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return { date, label: dayName, day: date.getDate(), today: date.toDateString() === today.toDateString() };
   });
 
-  // Build GitHub-style 52-week contribution heatmap for completed tasks
+  // Build GitHub-style 52-week contribution heatmap for completed tasks marked by login status
   const { weeks, monthLabels, totalYearCompleted } = useMemo(() => {
     const countsByDay = new Map<string, number>();
-    complete.forEach((task) => {
-      const raw = task.updated_at || task.created_at;
-      if (!raw) return;
-      const d = new Date(raw);
-      if (isNaN(d.getTime())) return;
-      const key = toDateKey(d);
-      countsByDay.set(key, (countsByDay.get(key) || 0) + 1);
-    });
+    const loginSet = new Set(loginDates);
+
+    if (isLoggedIn) {
+      complete.forEach((task) => {
+        const raw = task.updated_at || task.created_at;
+        if (!raw) return;
+        const d = new Date(raw);
+        if (isNaN(d.getTime())) return;
+        const key = toDateKey(d);
+        countsByDay.set(key, (countsByDay.get(key) || 0) + 1);
+      });
+    }
 
     const endOfToday = new Date(todayYear, todayMonth, todayDate);
     // Align grid end to the Saturday of the current week
@@ -84,22 +119,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const gridStart = new Date(endSaturday);
     gridStart.setDate(gridStart.getDate() - (totalWeeks * 7 - 1));
 
-    const builtWeeks: { key: string; count: number; label: string; isFuture: boolean; isToday: boolean }[][] = [];
+    const builtWeeks: { key: string; count: number; label: string; isFuture: boolean; isToday: boolean; isLoggedInDay: boolean }[][] = [];
     const builtMonths: { weekIndex: number; label: string }[] = [];
     let lastMonth = -1;
     let yearTotal = 0;
 
-    const todayKey = toDateKey(endOfToday);
+    const currentDayKey = toDateKey(endOfToday);
 
     for (let w = 0; w < totalWeeks; w++) {
-      const weekCol: { key: string; count: number; label: string; isFuture: boolean; isToday: boolean }[] = [];
+      const weekCol: { key: string; count: number; label: string; isFuture: boolean; isToday: boolean; isLoggedInDay: boolean }[] = [];
       for (let d = 0; d < 7; d++) {
         const cellDate = new Date(gridStart);
         cellDate.setDate(gridStart.getDate() + w * 7 + d);
         const key = toDateKey(cellDate);
         const isFuture = cellDate.getTime() > endOfToday.getTime();
-        const count = isFuture ? 0 : (countsByDay.get(key) || 0);
-        if (!isFuture) yearTotal += count;
+        const count = !isFuture && isLoggedIn ? (countsByDay.get(key) || 0) : 0;
+        const isLoggedInDay = !isFuture && isLoggedIn && loginSet.has(key);
+        if (!isFuture && isLoggedIn) yearTotal += count;
 
         if (d === 0 && cellDate.getMonth() !== lastMonth) {
           lastMonth = cellDate.getMonth();
@@ -114,14 +150,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           count,
           label: cellDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
           isFuture,
-          isToday: key === todayKey,
+          isToday: key === currentDayKey,
+          isLoggedInDay,
         });
       }
       builtWeeks.push(weekCol);
     }
 
     return { weeks: builtWeeks, monthLabels: builtMonths, totalYearCompleted: yearTotal };
-  }, [complete, todayYear, todayMonth, todayDate]);
+  }, [complete, todayYear, todayMonth, todayDate, isLoggedIn, loginDates]);
 
   const dueTasks = tasks.filter((task) => task.due_at && task.status !== 'Complete');
   const upcoming = [...dueTasks].sort((a, b) => new Date(a.due_at!).getTime() - new Date(b.due_at!).getTime()).slice(0, 5);
@@ -134,7 +171,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <section className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-7">
-      <header style={{ animationDelay: '0ms' }} className="mb-5 flex items-center justify-between gap-3 animate-module-enter">
+      <header style={{ animationDelay: '0ms' }} className="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-module-enter">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">Daybit overview</p>
           <h1 className="mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">Dashboard</h1>
@@ -180,16 +217,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div>
               <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Tasks completed trends</h2>
               <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                <span className="font-semibold text-zinc-800 dark:text-zinc-200">{totalYearCompleted}</span>{' '}
-                {totalYearCompleted === 1 ? 'task' : 'tasks'} completed in the last year
+                {isLoggedIn ? (
+                  <>
+                    <span className="font-semibold text-zinc-800 dark:text-zinc-200">{totalYearCompleted}</span>{' '}
+                    {totalYearCompleted === 1 ? 'task' : 'tasks'} completed in the last year ·{' '}
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">{loginDates.length}</span>{' '}
+                    {loginDates.length === 1 ? 'login day' : 'login days'}
+                  </>
+                ) : (
+                  'Sign in to mark and sync your completed task trends'
+                )}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {hoveredCell && (
                 <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/70 px-2.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
                   {hoveredCell.count} {hoveredCell.count === 1 ? 'task' : 'tasks'} on {hoveredCell.label}
+                  {hoveredCell.isLoggedInDay ? ' · Signed in' : ''}
                 </span>
               )}
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold border ${
+                  isLoggedIn
+                    ? 'bg-emerald-50/90 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70'
+                    : 'bg-amber-50/90 text-amber-700 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${isLoggedIn ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                {isLoggedIn ? `Signed in · ${user?.email}` : 'Guest · Not logged in'}
+              </span>
               <span className="rounded-full bg-zinc-100 px-3 py-1 text-[10px] font-medium text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
                 52 weeks
               </span>
@@ -232,13 +288,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       {week.map((day) => (
                         <div
                           key={day.key}
-                          title={day.isFuture ? '' : `${day.count} ${day.count === 1 ? 'task' : 'tasks'} completed on ${day.label}`}
-                          onMouseEnter={() => !day.isFuture && setHoveredCell({ key: day.key, count: day.count, label: day.label })}
+                          title={
+                            day.isFuture
+                              ? ''
+                              : isLoggedIn
+                              ? `${day.count} ${day.count === 1 ? 'task' : 'tasks'} completed on ${day.label}${day.isLoggedInDay ? ' · Signed in' : ''}`
+                              : `Sign in to mark trends (${day.label})`
+                          }
+                          onMouseEnter={() =>
+                            !day.isFuture &&
+                            setHoveredCell({
+                              key: day.key,
+                              count: day.count,
+                              label: day.label,
+                              isLoggedInDay: day.isLoggedInDay,
+                            })
+                          }
                           onMouseLeave={() => setHoveredCell(null)}
                           className={`w-[12px] h-[12px] rounded-[3px] transition-transform duration-150 ${
                             day.isFuture
                               ? 'opacity-0 pointer-events-none'
-                              : `${getContributionLevelClass(day.count)} hover:scale-125 hover:z-10 cursor-pointer ${
+                              : `${getContributionLevelClass(day.count, day.isLoggedInDay)} hover:scale-125 hover:z-10 cursor-pointer ${
                                   day.isToday ? 'ring-1 ring-zinc-900 dark:ring-white ring-offset-1 dark:ring-offset-zinc-950' : ''
                                 }`
                           }`}
@@ -255,8 +325,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-900 text-[10px] text-zinc-500 dark:text-zinc-400">
             <span>
               {hoveredCell
-                ? `${hoveredCell.count} ${hoveredCell.count === 1 ? 'task' : 'tasks'} completed on ${hoveredCell.label}`
-                : 'Daily completed task activity'}
+                ? isLoggedIn
+                  ? `${hoveredCell.count} ${hoveredCell.count === 1 ? 'task' : 'tasks'} completed on ${hoveredCell.label}${hoveredCell.isLoggedInDay ? ' · Logged in' : ''}`
+                  : `Sign in to mark trends (${hoveredCell.label})`
+                : isLoggedIn
+                ? 'Daily completed task & login activity'
+                : 'Sign in to mark your daily completed task trends'}
             </span>
             <div className="flex items-center gap-1.5">
               <span>Less</span>

@@ -50,8 +50,105 @@ export const ListView: React.FC<ListViewProps> = ({
   };
 
   return (
-    <div className="max-w-[1600px] mx-auto px-6 py-6 animate-module-enter">
-      <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700/60 shadow-xs overflow-hidden animate-module-enter" style={{ animationDelay: '60ms' }}>
+    <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-4 sm:py-6 animate-module-enter">
+      {/* Mobile Compact Cards */}
+      <div className="md:hidden space-y-2.5">
+        {tasks.map((task) => {
+          const isComplete = task.status === 'Complete';
+          const totalSegments = task.progress_total || 4;
+          const doneSegments = isComplete ? totalSegments : (task.progress_done || 0);
+          return (
+            <div
+              key={task.id}
+              onClick={() => onEditTask(task)}
+              className="rounded-2xl border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-slate-800 p-3.5 shadow-xs space-y-2.5 cursor-pointer"
+            >
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleComplete(task);
+                    }}
+                    className="mt-0.5 text-slate-400 hover:text-emerald-500 transition-colors shrink-0"
+                  >
+                    {isComplete ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500 fill-emerald-500/10" />
+                    ) : (
+                      <Circle className="w-5 h-5" />
+                    )}
+                  </button>
+                  <div className="min-w-0">
+                    <span className={`font-semibold text-sm block truncate ${isComplete ? 'line-through text-slate-400' : 'text-slate-800 dark:text-white'}`}>
+                      {task.name}
+                    </span>
+                    {task.description && (
+                      <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{task.description}</p>
+                    )}
+                  </div>
+                </div>
+                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${getStatusBadge(task.status)}`}>
+                  {task.status}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-700/60 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${getPlaceBadge(task.place)}`}>
+                    {task.place}
+                  </span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {doneSegments}/{totalSegments} ({Math.round((doneSegments / totalSegments) * 100)}%)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    onClick={() => onTriggerReminder(task)}
+                    className="p-1.5 text-slate-400 hover:text-amber-500 rounded-lg"
+                    title="Trigger Reminder"
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onInviteTask(task)}
+                    className="p-1.5 text-slate-400 hover:text-emerald-500 rounded-lg"
+                    title="Invite Collaborator"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEditTask(task)}
+                    className="p-1.5 text-slate-400 hover:text-indigo-500 rounded-lg"
+                    title="Edit"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteTask(task.id)}
+                    className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        {tasks.length === 0 && (
+          <div className="text-center py-12 text-slate-400 text-sm">
+            No tasks found matching your filter.
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700/60 shadow-xs overflow-x-auto animate-module-enter" style={{ animationDelay: '60ms' }}>
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/80 text-[11px] font-bold text-slate-400 uppercase tracking-wider">

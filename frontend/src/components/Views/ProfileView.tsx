@@ -150,16 +150,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const formatHref = (raw: string) => (/^https?:\/\//i.test(raw.trim()) ? raw.trim() : `https://${raw.trim()}`);
 
   return (
-    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
+    <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-4 sm:py-6">
       {/* Page Header */}
-      <div style={{ animationDelay: '0ms' }} className="animate-module-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div style={{ animationDelay: '0ms' }} className="animate-module-enter flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-black dark:text-white">
             My Profile
           </h1>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={onOpenSettings}
             className="flex items-center gap-2 px-4 py-2 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition-all duration-150"

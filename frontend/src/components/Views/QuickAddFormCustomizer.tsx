@@ -17,8 +17,12 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Check, GripVertical, Minus, Plus, RotateCcw, Save } from 'lucide-react';
-import { DEFAULT_FORM_ORDER, type QuickAddFieldId } from '../../services/userPrefs';
+import { Check, GripVertical, Hash, Minus, Plus, PlusCircle, RotateCcw, Save, Trash2, Type, X } from 'lucide-react';
+import {
+  DEFAULT_FORM_ORDER,
+  type CustomQuickAddField,
+  type QuickAddFieldId,
+} from '../../services/userPrefs';
 
 export const QUICK_ADD_FIELD_META: Record<
   QuickAddFieldId,
@@ -65,17 +69,37 @@ export const QUICK_ADD_FIELD_META: Record<
 
 const ALL_FIELDS: QuickAddFieldId[] = [...DEFAULT_FORM_ORDER];
 
+const getFieldMeta = (
+  id: QuickAddFieldId,
+  customFields: CustomQuickAddField[]
+): { label: string; placeholder: string; required?: boolean; customType?: 'text' | 'number' } => {
+  if (id in QUICK_ADD_FIELD_META) {
+    return QUICK_ADD_FIELD_META[id];
+  }
+  const custom = customFields.find((f) => f.id === id);
+  if (custom) {
+    return {
+      label: custom.label,
+      placeholder: custom.placeholder,
+      customType: custom.type,
+    };
+  }
+  return { label: id, placeholder: id };
+};
+
 const DraggablePlaceholderItem: React.FC<{
   id: QuickAddFieldId;
+  customFields: CustomQuickAddField[];
   inForm: boolean;
   onAdd: (id: QuickAddFieldId) => void;
-}> = ({ id, inForm, onAdd }) => {
+  onDeleteCustom?: (id: string) => void;
+}> = ({ id, customFields, inForm, onAdd, onDeleteCustom }) => {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `palette-${id}`,
     data: { source: 'palette', fieldId: id },
   });
 
-  const meta = QUICK_ADD_FIELD_META[id];
+  const meta = getFieldMeta(id, customFields);
   const style = transform
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined;
@@ -95,42 +119,64 @@ const DraggablePlaceholderItem: React.FC<{
       <div className="flex items-center gap-2 min-w-0">
         <GripVertical className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
         <div className="min-w-0">
-          <span className="font-semibold text-zinc-900 dark:text-zinc-100 block truncate">
-            {meta.label}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="font-semibold text-zinc-900 dark:text-zinc-100 block truncate">
+              {meta.label}
+            </span>
+            {meta.customType && (
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 shrink-0">
+                {meta.customType === 'number' ? <Hash className="w-2.5 h-2.5" /> : <Type className="w-2.5 h-2.5" />}
+                {meta.customType}
+              </span>
+            )}
+          </div>
           <span className="text-[10px] text-zinc-400 block truncate">{meta.placeholder}</span>
         </div>
       </div>
 
-      {!inForm ? (
-        <button
-          type="button"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => onAdd(id)}
-          className="p-1 rounded-full bg-black text-white dark:bg-white dark:text-black shrink-0 hover:opacity-80"
-          title="Add to form"
-        >
-          <Plus className="w-3 h-3" />
-        </button>
-      ) : (
-        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 shrink-0">
-          Added
-        </span>
-      )}
+      <div className="flex items-center gap-1.5 shrink-0">
+        {meta.customType && onDeleteCustom && (
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => onDeleteCustom(id)}
+            className="p-1 rounded-full text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors"
+            title="Delete custom field"
+          >
+            <Trash2 className="w-3 h-3" />
+          </button>
+        )}
+        {!inForm ? (
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => onAdd(id)}
+            className="p-1 rounded-full bg-black text-white dark:bg-white dark:text-black shrink-0 hover:opacity-80"
+            title="Add to form"
+          >
+            <Plus className="w-3 h-3" />
+          </button>
+        ) : (
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 shrink-0">
+            Added
+          </span>
+        )}
+      </div>
     </div>
   );
 };
 
 const SortableFormFieldItem: React.FC<{
   id: QuickAddFieldId;
+  customFields: CustomQuickAddField[];
   index: number;
   onRemove: (id: QuickAddFieldId) => void;
-}> = ({ id, index, onRemove }) => {
+}> = ({ id, customFields, index, onRemove }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
   });
 
-  const meta = QUICK_ADD_FIELD_META[id];
+  const meta = getFieldMeta(id, customFields);
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -178,18 +224,24 @@ const SortableFormFieldItem: React.FC<{
 
 interface QuickAddFormCustomizerProps {
   formOrder: QuickAddFieldId[];
-  onSaveFormOrder: (order: QuickAddFieldId[]) => void;
+  customFields?: CustomQuickAddField[];
+  onSaveFormOrder: (order: QuickAddFieldId[], customFields: CustomQuickAddField[]) => void;
   onResetFormOrder: () => void;
 }
 
 export const QuickAddFormCustomizer: React.FC<QuickAddFormCustomizerProps> = ({
   formOrder,
+  customFields = [],
   onSaveFormOrder,
   onResetFormOrder,
 }) => {
   const [draftOrder, setDraftOrder] = useState<QuickAddFieldId[]>(
     formOrder.length > 0 ? formOrder : DEFAULT_FORM_ORDER
   );
+  const [draftCustomFields, setDraftCustomFields] = useState<CustomQuickAddField[]>(customFields);
+  const [showCustomCreator, setShowCustomCreator] = useState(false);
+  const [customType, setCustomType] = useState<'text' | 'number'>('text');
+  const [customPlaceholder, setCustomPlaceholder] = useState('');
   const [savedBanner, setSavedBanner] = useState(false);
 
   const sensors = useSensors(
@@ -240,15 +292,43 @@ export const QuickAddFormCustomizer: React.FC<QuickAddFormCustomizerProps> = ({
   };
 
   const handleSave = () => {
-    onSaveFormOrder(draftOrder);
+    onSaveFormOrder(draftOrder, draftCustomFields);
     setSavedBanner(true);
     window.setTimeout(() => setSavedBanner(false), 2200);
   };
 
   const handleReset = () => {
     setDraftOrder([...DEFAULT_FORM_ORDER]);
+    setDraftCustomFields([]);
+    setShowCustomCreator(false);
+    setCustomPlaceholder('');
     onResetFormOrder();
   };
+
+  const handleCreateCustomField = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = customPlaceholder.trim();
+    if (!trimmed) return;
+    const newField: CustomQuickAddField = {
+      id: `custom_${Date.now()}`,
+      type: customType,
+      label: trimmed,
+      placeholder: trimmed,
+    };
+    setDraftCustomFields((prev) => [...prev, newField]);
+    setCustomPlaceholder('');
+    setShowCustomCreator(false);
+  };
+
+  const handleDeleteCustomField = (id: string) => {
+    setDraftCustomFields((prev) => prev.filter((f) => f.id !== id));
+    setDraftOrder((prev) => prev.filter((f) => f !== id));
+  };
+
+  const paletteFieldIds: QuickAddFieldId[] = [
+    ...ALL_FIELDS,
+    ...draftCustomFields.map((f) => f.id),
+  ];
 
   return (
     <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800/80 space-y-4">
@@ -277,14 +357,94 @@ export const QuickAddFormCustomizer: React.FC<QuickAddFormCustomizerProps> = ({
               All Form Placeholders (Drag or +)
             </p>
             <div className="space-y-2">
-              {ALL_FIELDS.map((fieldId) => (
+              {paletteFieldIds.map((fieldId) => (
                 <DraggablePlaceholderItem
                   key={fieldId}
                   id={fieldId}
+                  customFields={draftCustomFields}
                   inForm={draftOrder.includes(fieldId)}
                   onAdd={handleAddField}
+                  onDeleteCustom={handleDeleteCustomField}
                 />
               ))}
+            </div>
+
+            {/* Bottom Custom Field Icon / Creator */}
+            <div className="pt-2 border-t border-zinc-200/70 dark:border-zinc-800/80">
+              {!showCustomCreator ? (
+                <button
+                  type="button"
+                  onClick={() => setShowCustomCreator(true)}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:border-black dark:hover:border-white hover:bg-white/80 dark:hover:bg-zinc-900/70 transition-all"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Custom Field (Number / Text)</span>
+                </button>
+              ) : (
+                <form
+                  onSubmit={handleCreateCustomField}
+                  className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-zinc-800 dark:text-zinc-200">
+                      Add Custom Placeholder
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomCreator(false)}
+                      className="p-1 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* Type Option: Text or Number */}
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCustomType('text')}
+                      className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
+                        customType === 'text'
+                          ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
+                          : 'bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800'
+                      }`}
+                    >
+                      <Type className="w-3.5 h-3.5" />
+                      Text
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCustomType('number')}
+                      className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
+                        customType === 'number'
+                          ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
+                          : 'bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800'
+                      }`}
+                    >
+                      <Hash className="w-3.5 h-3.5" />
+                      Number
+                    </button>
+                  </div>
+
+                  {/* Placeholder Name Input */}
+                  <input
+                    type="text"
+                    value={customPlaceholder}
+                    onChange={(e) => setCustomPlaceholder(e.target.value)}
+                    placeholder="Placeholder name (e.g., Story Points)"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white"
+                    autoFocus
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={!customPlaceholder.trim()}
+                    className="w-full py-2 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-semibold disabled:opacity-40 hover:opacity-90 transition-opacity"
+                  >
+                    Add to Left Side
+                  </button>
+                </form>
+              )}
             </div>
           </div>
 
@@ -306,6 +466,7 @@ export const QuickAddFormCustomizer: React.FC<QuickAddFormCustomizerProps> = ({
                   <SortableFormFieldItem
                     key={fieldId}
                     id={fieldId}
+                    customFields={draftCustomFields}
                     index={idx}
                     onRemove={handleRemoveField}
                   />
