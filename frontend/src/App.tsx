@@ -607,6 +607,17 @@ export function App() {
                 }}
                 onToggleComplete={handleToggleComplete}
                 onBackToDashboard={() => changeTabWithTransition('dashboard')}
+                onCreateTaskFromEmail={(subject, snippet) => {
+                  handleSaveTask(
+                    {
+                      name: subject.slice(0, 120),
+                      description: snippet,
+                      place: 'Work',
+                      status: 'To Do',
+                    },
+                    false
+                  );
+                }}
               />
             )}
 

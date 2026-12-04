@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
@@ -7,11 +7,21 @@ import {
   CheckCircle2,
   Inbox,
   LayoutGrid,
+  LogOut,
   Mail,
+  Plus,
+  RefreshCw,
   Search,
   Tag,
 } from 'lucide-react';
 import type { Place, Task, User } from '../../types';
+import {
+  connectGmail,
+  disconnectGmail,
+  fetchGmailInbox,
+  getStoredGmailSession,
+  type GmailMessage,
+} from '../../services/gmail';
 
 export type MailSection = 'search' | 'inbox' | 'today' | 'upcoming' | 'filters' | 'completed';
 
@@ -21,6 +31,7 @@ interface MailViewProps {
   onSelectTask: (task: Task) => void;
   onToggleComplete: (task: Task) => void;
   onBackToDashboard: () => void;
+  onCreateTaskFromEmail?: (subject: string, snippet: string) => void;
 }
 
 const parseTags = (tags?: string[] | string): string[] => {
@@ -42,12 +53,69 @@ export const MailView: React.FC<MailViewProps> = ({
   onSelectTask,
   onToggleComplete,
   onBackToDashboard,
+  onCreateTaskFromEmail,
 }) => {
   const [activeSection, setActiveSection] = useState<MailSection>('inbox');
   const [searchText, setSearchText] = useState('');
   const [selectedPlace, setSelectedPlace] = useState<Place | 'All'>('All');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const connectedEmail = user?.email || 'Not connected';
+
+  // Gmail API state
+  const storedGmail = getStoredGmailSession();
+  const [gmailToken, setGmailToken] = useState<string | null>(storedGmail.accessToken);
+  const [gmailEmail, setGmailEmail] = useState<string | null>(storedGmail.email);
+  const [gmailMessages, setGmailMessages] = useState<GmailMessage[]>([]);
+  const [gmailLoading, setGmailLoading] = useState(false);
+  const [gmailError, setGmailError] = useState<string | null>(null);
+
+  const connectedEmail = gmailEmail || user?.email || 'Not connected';
+
+  const loadGmailMessages = useCallback(async (tokenToUse?: string | null, q?: string) => {
+    const token = tokenToUse ?? gmailToken;
+    if (!token) return;
+    setGmailLoading(true);
+    setGmailError(null);
+    try {
+      const msgs = await fetchGmailInbox(token, 15, q || 'in:inbox');
+      setGmailMessages(msgs);
+    } catch (err: any) {
+      setGmailError(err?.message || 'Failed to load Gmail messages.');
+      if (!getStoredGmailSession().accessToken) {
+        setGmailToken(null);
+        setGmailEmail(null);
+      }
+    } finally {
+      setGmailLoading(false);
+    }
+  }, [gmailToken]);
+
+  useEffect(() => {
+    if (gmailToken) {
+      loadGmailMessages(gmailToken);
+    }
+  }, [gmailToken, loadGmailMessages]);
+
+  const handleConnectGmail = async () => {
+    setGmailLoading(true);
+    setGmailError(null);
+    try {
+      const session = await connectGmail();
+      setGmailToken(session.accessToken);
+      setGmailEmail(session.email);
+      await loadGmailMessages(session.accessToken);
+    } catch (err: any) {
+      setGmailError(err?.message || 'Could not connect Gmail API.');
+      setGmailLoading(false);
+    }
+  };
+
+  const handleDisconnectGmail = () => {
+    disconnectGmail();
+    setGmailToken(null);
+    setGmailEmail(null);
+    setGmailMessages([]);
+    setGmailError(null);
+  };
 
   const todayStart = useMemo(() => {
     const d = new Date();
@@ -163,11 +231,41 @@ export const MailView: React.FC<MailViewProps> = ({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-            Connected: <strong className="text-black dark:text-white">{connectedEmail}</strong>
-          </span>
+          {gmailToken ? (
+            <>
+              <button
+                type="button"
+                onClick={() => loadGmailMessages()}
+                disabled={gmailLoading}
+                title="Sync Gmail Inbox"
+                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${gmailLoading ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Sync Gmail</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDisconnectGmail}
+                title="Disconnect Gmail"
+                className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-black dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={handleConnectGmail}
+              disabled={gmailLoading}
+              className="inline-flex items-center gap-1.5 rounded-full bg-black px-3.5 py-1.5 text-xs font-semibold text-white transition-all hover:opacity-90 disabled:opacity-50 dark:bg-white dark:text-black"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>{gmailLoading ? 'Connecting...' : 'Connect Gmail'}</span>
+            </button>
+          )}
           <span className="rounded-full bg-black px-3 py-1 text-[11px] font-semibold text-white dark:bg-white dark:text-black">
-            {displayedTasks.length} {displayedTasks.length === 1 ? 'item' : 'items'}
+            {displayedTasks.length + (activeSection === 'inbox' ? gmailMessages.length : 0)}{' '}
+            {displayedTasks.length + (activeSection === 'inbox' ? gmailMessages.length : 0) === 1 ? 'item' : 'items'}
           </span>
         </div>
       </div>
@@ -291,6 +389,99 @@ export const MailView: React.FC<MailViewProps> = ({
                       {tag}
                     </button>
                   ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Gmail API Inbox Section (Shown inside Inbox) */}
+          {activeSection === 'inbox' && (
+            <div className="mb-5">
+              {!gmailToken ? (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-white dark:bg-white dark:text-black">
+                      <Mail className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs sm:text-sm font-bold text-black dark:text-white">
+                        Connect Gmail API
+                      </p>
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Read your live Gmail inbox messages inside Daybit and turn emails into tasks.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleConnectGmail}
+                    disabled={gmailLoading}
+                    className="shrink-0 rounded-full bg-black px-4 py-2 text-xs font-semibold text-white transition-all hover:opacity-90 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-black"
+                  >
+                    {gmailLoading ? 'Connecting...' : 'Connect Gmail'}
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                      Gmail Inbox · {gmailEmail}
+                    </span>
+                    <span className="text-[11px] font-medium text-zinc-400">
+                      {gmailMessages.length} emails
+                    </span>
+                  </div>
+
+                  {gmailError && (
+                    <div className="rounded-2xl border border-zinc-300 bg-zinc-100 p-3 text-xs text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                      {gmailError}
+                    </div>
+                  )}
+
+                  {gmailLoading && gmailMessages.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-zinc-400">Loading Gmail inbox...</div>
+                  ) : (
+                    gmailMessages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border border-zinc-200/80 bg-white/90 p-3.5 transition-all hover:border-zinc-400 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-600"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            {msg.unread && (
+                              <span className="h-2 w-2 shrink-0 rounded-full bg-black dark:bg-white" />
+                            )}
+                            <p className="truncate text-xs sm:text-sm font-bold text-black dark:text-white">
+                              {msg.subject}
+                            </p>
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                            {msg.from}
+                          </p>
+                          {msg.snippet && (
+                            <p className="mt-1 line-clamp-1 text-[11px] text-zinc-400 dark:text-zinc-500">
+                              {msg.snippet}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-[10px] font-medium text-zinc-400">
+                            {msg.date ? new Date(msg.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}
+                          </span>
+                          {onCreateTaskFromEmail && (
+                            <button
+                              type="button"
+                              onClick={() => onCreateTaskFromEmail(msg.subject, `From: ${msg.from}\n\n${msg.snippet}`)}
+                              className="inline-flex items-center gap-1 rounded-full bg-black px-2.5 py-1 text-[10px] font-semibold text-white transition hover:opacity-85 dark:bg-white dark:text-black"
+                            >
+                              <Plus className="h-3 w-3" />
+                              Task
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               )}
             </div>
