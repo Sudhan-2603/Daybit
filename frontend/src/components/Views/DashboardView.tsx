@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Calculator, CalendarDays, CheckCircle2, Clock3, ListTodo, Mail, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Calculator, CalendarDays, CheckCircle2, Clock3, ListTodo, RotateCcw } from 'lucide-react';
 import type { DashboardStats, Task } from '../../types';
 
 interface DashboardViewProps {
@@ -8,7 +8,6 @@ interface DashboardViewProps {
   onRefresh: () => void;
   onOpenCalendar?: () => void;
   onOpenCalculator?: () => void;
-  onOpenMail?: () => void;
 }
 const panel = 'rounded-2xl border border-zinc-200/80 bg-white/75 shadow-sm backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/65';
 
@@ -41,7 +40,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onRefresh,
   onOpenCalendar,
   onOpenCalculator,
-  onOpenMail,
 }) => {
   const [hoveredCell, setHoveredCell] = useState<{ key: string; count: number; label: string } | null>(null);
 
@@ -139,11 +137,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <h1 className="mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">Dashboard</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {onOpenMail && (
-            <button onClick={onOpenMail} title="Mail & Inbox" className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/70 px-3.5 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-800">
-              <Mail className="h-3.5 w-3.5" />Mail
-            </button>
-          )}
           {onOpenCalendar && (
             <button onClick={onOpenCalendar} className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/70 px-3.5 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-800">
               <CalendarDays className="h-3.5 w-3.5" />Calendar

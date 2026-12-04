@@ -2,6 +2,7 @@ import React from 'react';
 import { 
   CheckSquare, 
   BarChart2, 
+  Mail,
   Timer,
   MessageSquare
 } from 'lucide-react';
@@ -53,13 +54,26 @@ export const TabBar: React.FC<TabBarProps> = ({
               onClick={() => onChangeTab('dashboard')}
               title="Dashboard"
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 ease-linear ${
-                activeTab === 'dashboard' || activeTab === 'calendar' || activeTab === 'mail'
+                activeTab === 'dashboard' || activeTab === 'calendar'
                   ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
                   : 'p-2 sm:px-2.5 sm:py-1.5 text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60'
               }`}
             >
               <BarChart2 className="w-3.5 h-3.5 shrink-0" />
-              {(activeTab === 'dashboard' || activeTab === 'calendar' || activeTab === 'mail') && <span>Dashboard</span>}
+              {(activeTab === 'dashboard' || activeTab === 'calendar') && <span>Dashboard</span>}
+            </button>
+
+            <button
+              onClick={() => onChangeTab('mail')}
+              title="Mail & Inbox"
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 ease-linear ${
+                activeTab === 'mail'
+                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
+                  : 'p-2 sm:px-2.5 sm:py-1.5 text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60'
+              }`}
+            >
+              <Mail className="w-3.5 h-3.5 shrink-0" />
+              {activeTab === 'mail' && <span>Mail</span>}
             </button>
           </div>
 

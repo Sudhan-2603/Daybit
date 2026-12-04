@@ -593,7 +593,6 @@ export function App() {
                 onRefresh={refreshDashboard}
                 onOpenCalendar={() => changeTabWithTransition('calendar')}
                 onOpenCalculator={() => changeTabWithTransition('calendar')}
-                onOpenMail={() => changeTabWithTransition('mail')}
               />
             )}
 
