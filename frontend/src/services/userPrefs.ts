@@ -1,3 +1,26 @@
+export type QuickAddFieldId =
+  | 'taskName'
+  | 'description'
+  | 'placeStatus'
+  | 'progress'
+  | 'dueDateTime'
+  | 'betweenAlerts'
+  | 'reminderDateTime'
+  | 'ringtoneTags'
+  | 'attachmentsAssignees';
+
+export const DEFAULT_FORM_ORDER: QuickAddFieldId[] = [
+  'taskName',
+  'description',
+  'placeStatus',
+  'progress',
+  'dueDateTime',
+  'betweenAlerts',
+  'reminderDateTime',
+  'ringtoneTags',
+  'attachmentsAssignees',
+];
+
 export interface UserPreferencesState {
   sidebar: {
     inbox: boolean;
@@ -14,6 +37,7 @@ export interface UserPreferencesState {
     activeActions: string[];
     showActionLabels: boolean;
     showDescription: boolean;
+    formOrder: QuickAddFieldId[];
   };
   productivity: {
     dailyGoal: number;
@@ -67,6 +91,7 @@ export const DEFAULT_USER_PREFS: UserPreferencesState = {
     activeActions: ['Project', 'Date', 'Assignee', 'Attachment', 'Reminders', 'Labels'],
     showActionLabels: true,
     showDescription: true,
+    formOrder: DEFAULT_FORM_ORDER,
   },
   productivity: {
     dailyGoal: 5,

@@ -17,11 +17,14 @@ import {
   Smartphone,
 } from 'lucide-react';
 import {
+  DEFAULT_USER_PREFS,
   loadUserPrefs,
   PROJECT_NOTIFICATION_EVENTS,
   saveUserPrefs,
+  type QuickAddFieldId,
   type UserPreferencesState,
 } from '../../services/userPrefs';
+import { QuickAddFormCustomizer } from './QuickAddFormCustomizer';
 
 export type AppearancePrefSection = 'sidebar' | 'quickAdd' | 'productivity' | 'reminders' | 'notifications';
 
@@ -289,6 +292,22 @@ export const UserPreferencesSections: React.FC<{
               </div>
             </div>
           </div>
+
+          <QuickAddFormCustomizer
+            formOrder={prefs.quickAdd.formOrder}
+            onSaveFormOrder={(order: QuickAddFieldId[]) =>
+              updatePrefs((p) => ({
+                ...p,
+                quickAdd: { ...p.quickAdd, formOrder: order },
+              }))
+            }
+            onResetFormOrder={() =>
+              updatePrefs((p) => ({
+                ...p,
+                quickAdd: { ...DEFAULT_USER_PREFS.quickAdd },
+              }))
+            }
+          />
         </div>
       )}
 
