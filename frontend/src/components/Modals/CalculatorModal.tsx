@@ -1,19 +1,30 @@
 import React, { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { ArrowLeft, Calculator as CalcIcon, X } from 'lucide-react';
 
-interface CalculatorModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+interface CalculatorPanelProps {
+  onClose?: () => void;
+  onBackToDashboard?: () => void;
+  isActive?: boolean;
+  className?: string;
 }
 
-export const CalculatorModal: React.FC<CalculatorModalProps> = ({ isOpen, onClose }) => {
+export const CalculatorPanel: React.FC<CalculatorPanelProps> = ({
+  onClose,
+  onBackToDashboard,
+  isActive = true,
+  className = '',
+}) => {
   const [display, setDisplay] = useState('0');
   const [expression, setExpression] = useState('');
   const [clearOnNext, setClearOnNext] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isActive) return;
     const handleKeyboard = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
       if (/^[0-9.]$/.test(event.key)) {
         event.preventDefault();
         setDisplay((current) => clearOnNext ? event.key : current === '0' ? event.key : current + event.key);
@@ -25,7 +36,7 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ isOpen, onClos
       } else if (event.key === 'Backspace') {
         event.preventDefault();
         setDisplay((current) => current.length > 1 ? current.slice(0, -1) : '0');
-      } else if (event.key === 'Escape') {
+      } else if (event.key === 'Escape' && onClose) {
         onClose();
       } else if (event.key === 'Enter' || event.key === '=') {
         event.preventDefault();
@@ -44,9 +55,7 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ isOpen, onClos
     };
     window.addEventListener('keydown', handleKeyboard);
     return () => window.removeEventListener('keydown', handleKeyboard);
-  }, [isOpen, display, expression, clearOnNext, onClose]);
-
-  if (!isOpen) return null;
+  }, [isActive, display, expression, clearOnNext, onClose]);
 
   const handleDigit = (d: string) => {
     if (clearOnNext) {
@@ -124,40 +133,83 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ isOpen, onClos
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-linear-enter">
-      <div 
-        className="w-full max-w-xs backdrop-blur-2xl bg-white/95 dark:bg-black/95 rounded-3xl shadow-2xl border border-zinc-200/80 dark:border-zinc-800 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-200/60 dark:border-zinc-800">
-          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Calculator</span>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-full text-zinc-400 hover:text-black dark:hover:text-white"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <div
+      className={`w-full backdrop-blur-2xl bg-white/85 dark:bg-zinc-950/85 rounded-3xl shadow-sm border border-zinc-200/80 dark:border-zinc-800/80 overflow-hidden ${className}`}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200/60 dark:border-zinc-800">
+        <div className="flex items-center gap-2">
+          <span className="w-6 h-6 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+            <CalcIcon className="w-3.5 h-3.5" />
+          </span>
+          <span className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Calculator</span>
         </div>
-
-        <div className="p-5 bg-zinc-50 dark:bg-zinc-950/80 text-right border-b border-zinc-200/60 dark:border-zinc-800">
-          <div className="text-xs font-medium text-zinc-400 h-5 truncate">{expression}</div>
-          <div className="text-3xl font-extrabold text-black dark:text-white tracking-tight overflow-x-auto no-scrollbar">
-            {display}
-          </div>
-        </div>
-
-        <div className="p-4 grid grid-cols-4 gap-2 bg-zinc-50/50 dark:bg-black">
-          {buttons.map((b, idx) => (
+        <div className="flex items-center gap-1.5">
+          {onBackToDashboard && (
             <button
-              key={idx}
-              onClick={b.onClick}
-              className={`h-11 rounded-full flex items-center justify-center text-xs font-semibold border border-zinc-200/80 dark:border-zinc-800/80 shadow-2xs hover:opacity-90 active:scale-95 transition-all duration-150 ease-linear ${b.className}`}
+              type="button"
+              onClick={onBackToDashboard}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
             >
-              {b.label}
+              <ArrowLeft className="w-3 h-3" />
+              Back
             </button>
-          ))}
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 rounded-full text-zinc-400 hover:text-black dark:hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
+
+      <div className="p-5 bg-zinc-50/80 dark:bg-zinc-950/80 text-right border-b border-zinc-200/60 dark:border-zinc-800">
+        <div className="text-xs font-medium text-zinc-400 h-5 truncate">{expression}</div>
+        <div className="text-3xl font-extrabold text-black dark:text-white tracking-tight overflow-x-auto no-scrollbar">
+          {display}
+        </div>
+      </div>
+
+      <div className="p-4 grid grid-cols-4 gap-2 bg-zinc-50/40 dark:bg-black/40">
+        {buttons.map((b, idx) => (
+          <button
+            key={idx}
+            type="button"
+            onClick={b.onClick}
+            className={`h-11 rounded-full flex items-center justify-center text-xs font-semibold border border-zinc-200/80 dark:border-zinc-800/80 shadow-2xs hover:opacity-90 active:scale-95 transition-all duration-150 ease-linear ${b.className}`}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+interface CalculatorModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onBackToDashboard?: () => void;
+}
+
+export const CalculatorModal: React.FC<CalculatorModalProps> = ({ isOpen, onClose, onBackToDashboard }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-linear-enter"
+    >
+      <CalculatorPanel
+        isActive={isOpen}
+        onClose={onClose}
+        onBackToDashboard={onBackToDashboard}
+        className="max-w-xs shadow-2xl animate-module-enter"
+      />
     </div>
   );
 };

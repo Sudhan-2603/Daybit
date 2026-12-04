@@ -566,7 +566,7 @@ export function App() {
               />
             )}
 
-            {/* 2. Calendar Section */}
+            {/* 2. Calendar + Calculator Section */}
             {activeTab === 'calendar' && (
               <CalendarView
                 tasks={filteredTasks}
@@ -580,6 +580,7 @@ export function App() {
                   setDefaultDate(dateStr);
                   setTaskModalOpen(true);
                 }}
+                onBackToDashboard={() => changeTabWithTransition('dashboard')}
               />
             )}
 
@@ -590,7 +591,7 @@ export function App() {
                 tasks={tasks}
                 onRefresh={refreshDashboard}
                 onOpenCalendar={() => changeTabWithTransition('calendar')}
-                onOpenCalculator={() => setCalcModalOpen(true)}
+                onOpenCalculator={() => changeTabWithTransition('calendar')}
               />
             )}
 
@@ -666,6 +667,10 @@ export function App() {
       <CalculatorModal
         isOpen={calcModalOpen}
         onClose={() => setCalcModalOpen(false)}
+        onBackToDashboard={() => {
+          setCalcModalOpen(false);
+          changeTabWithTransition('dashboard');
+        }}
       />
 
       <TimerModal

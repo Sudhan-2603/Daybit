@@ -1,22 +1,26 @@
 import React, { useState } from 'react';
 import { 
+  ArrowLeft,
   ChevronLeft, 
   ChevronRight, 
   Calendar as CalendarIcon, 
   Plus
 } from 'lucide-react';
 import type { Task } from '../../types';
+import { CalculatorPanel } from '../Modals/CalculatorModal';
 
 interface CalendarViewProps {
   tasks: Task[];
   onSelectTask: (task: Task) => void;
   onAddTask: (dateStr?: string) => void;
+  onBackToDashboard?: () => void;
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
   tasks,
   onSelectTask,
   onAddTask,
+  onBackToDashboard,
 }) => {
   // Default to November (Month index 10 in JavaScript is November)
   const [currentDate, setCurrentDate] = useState(() => {
@@ -77,10 +81,20 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   };
 
   return (
-    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
-      {/* Calendar Header with Light Grey Capsule Controls */}
-      <div className="animate-module-enter flex items-center justify-between mb-6 backdrop-blur-xl bg-white/70 dark:bg-zinc-950/50 p-4 rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 sm:py-6">
+      {/* Calendar Header with Back to Dashboard & Light Grey Capsule Controls */}
+      <div style={{ animationDelay: '0ms' }} className="animate-module-enter flex flex-wrap items-center justify-between gap-3 mb-5 backdrop-blur-xl bg-white/75 dark:bg-zinc-950/60 p-4 rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
         <div className="flex items-center gap-3">
+          {onBackToDashboard && (
+            <button
+              type="button"
+              onClick={onBackToDashboard}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </button>
+          )}
           <div className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-black dark:text-white">
             <CalendarIcon className="w-4 h-4" />
           </div>
@@ -124,8 +138,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
       </div>
 
-      {/* Auto-layout Frosted Glass Calendar Grid */}
-      <div style={{ animationDelay: '75ms' }} className="animate-module-enter w-full backdrop-blur-xl bg-white/70 dark:bg-zinc-950/50 rounded-2xl sm:rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs overflow-hidden">
+      {/* Calendar (Left) + Calculator (Right) Side-by-Side Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5 items-start">
+        {/* Auto-layout Frosted Glass Calendar Grid */}
+        <div style={{ animationDelay: '75ms' }} className="animate-module-enter w-full backdrop-blur-xl bg-white/70 dark:bg-zinc-950/50 rounded-2xl sm:rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs overflow-hidden">
         {/* Days of Week Header - Auto-layout */}
         <div className="grid grid-cols-7 border-b border-zinc-200/60 dark:border-zinc-800/60 bg-zinc-50/50 dark:bg-zinc-900/40">
           {daysOfWeek.map((day) => (
@@ -230,6 +246,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               </div>
             );
           })}
+        </div>
+        </div>
+
+        {/* Right Side: Calculator Panel */}
+        <div style={{ animationDelay: '140ms' }} className="animate-module-enter w-full lg:sticky lg:top-20">
+          <CalculatorPanel onBackToDashboard={onBackToDashboard} />
         </div>
       </div>
     </div>
