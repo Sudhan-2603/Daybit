@@ -125,7 +125,7 @@ Expand any workspace view below to inspect **Light** and **Dark** themes side-by
 </details>
 
 <details>
-<summary><strong>📋 2. Kanban Board &amp; Customizable Create / Edit Task Modal</strong></summary>
+<summary><strong>📋 2. Kanban Board (Light &amp; Dark Themes)</strong></summary>
 
 <br />
 
@@ -165,48 +165,79 @@ Expand any workspace view below to inspect **Light** and **Dark** themes side-by
 </details>
 
 <details>
-<summary><strong>🎨 4. Appearance Settings, Custom Themes &amp; Typography</strong></summary>
+<summary><strong>✉️ 3. Mail &amp; Gmail API Workspace (Light &amp; Dark Themes)</strong></summary>
 
 <br />
 
-> Full-screen Appearance sidebar with **Theme &amp; Custom Hex Colors**, **Sidebar**, **Quick Add Customizer**, **Productivity** (Goal Celebrations, Days Off, Vacation Mode), **Reminders**, and **Notifications**.
+> Dynamic Mail sidebar (Inbox, Today, Upcoming, Filters &amp; Labels, Reporting) with Gmail API integration to turn emails into tasks.
 
 <table>
   <tr>
-    <td width="50%" align="center"><strong>Appearance (Light)</strong></td>
-    <td width="50%" align="center"><strong>Appearance (Dark)</strong></td>
+    <td width="50%" align="center"><strong>Light Theme</strong></td>
+    <td width="50%" align="center"><strong>Dark Theme</strong></td>
+  </tr>
+  <tr>
+    <td><img src="Screenshots/mail-light.png" alt="Daybit Mail Light Theme" /></td>
+    <td><img src="Screenshots/mail-dark.png" alt="Daybit Mail Dark Theme" /></td>
+  </tr>
+</table>
+
+</details>
+
+<details>
+<summary><strong>📅 4. Calendar, Calculator &amp; Focus Timer</strong></summary>
+
+<br />
+
+> Full-month deadline timeline paired with a keyboard-ready Calculator and Countdown Timer / Stopwatch modal.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><strong>Calendar &amp; Calculator (Dark)</strong></td>
+    <td width="50%" align="center"><strong>Focus Timer (Light &amp; Dark)</strong></td>
+  </tr>
+  <tr>
+    <td><img src="Screenshots/calendar-dark.png" alt="Daybit Calendar Dark Theme" /></td>
+    <td>
+      <img src="Screenshots/timer-light.png" alt="Daybit Timer Light" width="48%" />
+      <img src="Screenshots/timer-dark.png" alt="Daybit Timer Dark" width="48%" />
+    </td>
+  </tr>
+</table>
+
+</details>
+
+<details>
+<summary><strong>🎨 5. Appearance Settings, Custom Themes, Quick Add &amp; Productivity</strong></summary>
+
+<br />
+
+> Full-screen Appearance sidebar with **Custom Hex Themes**, **Sidebar**, **Quick Add Customizer** (drag-and-drop + custom Text/Number fields), and **Productivity** (Goal Celebrations, Days Off, Vacation Mode).
+
+<table>
+  <tr>
+    <td width="50%" align="center"><strong>Theme &amp; Custom Colors (Light)</strong></td>
+    <td width="50%" align="center"><strong>Theme &amp; Custom Colors (Dark)</strong></td>
   </tr>
   <tr>
     <td><img src="Screenshots/settings-appearance-light.png" alt="Settings Appearance Light" /></td>
     <td><img src="Screenshots/settings-appearance-dark.png" alt="Settings Appearance Dark" /></td>
   </tr>
+  <tr>
+    <td width="50%" align="center"><strong>Quick Add Form Customizer</strong></td>
+    <td width="50%" align="center"><strong>Productivity &amp; Days Off</strong></td>
+  </tr>
+  <tr>
+    <td><img src="Screenshots/settings-quickadd-light.png" alt="Settings Quick Add Customizer" /></td>
+    <td><img src="Screenshots/settings-productivity-light.png" alt="Settings Productivity" /></td>
+  </tr>
 </table>
 
 <p align="center">
-  <img src="Screenshots/settings-typography-views-light.png" alt="Global Typography & Tasks Views" width="100%" />
+  <img src="Screenshots/settings-sidebar-light.png" alt="Settings Sidebar Preferences" width="100%" />
   <br />
-  <em>9 Global Font Families (Inter, Roboto, Poppins, Noto Sans Tamil/Telugu/Devanagari) &amp; Default View Modes</em>
+  <em>Mail Sidebar Customization &amp; Task Count Toggles</em>
 </p>
-
-</details>
-
-<details>
-<summary><strong>🔑 5. General Settings &amp; Personal AI Assistance API Keys</strong></summary>
-
-<br />
-
-> Manage desktop notifications, default views, and programmatic API keys.
-
-<table>
-  <tr>
-    <td width="50%" align="center"><strong>General Settings (Light)</strong></td>
-    <td width="50%" align="center"><strong>General Settings (Dark)</strong></td>
-  </tr>
-  <tr>
-    <td><img src="Screenshots/settings-general-light.png" alt="Settings API Keys Light" /></td>
-    <td><img src="Screenshots/settings-general-dark.png" alt="Settings API Keys Dark" /></td>
-  </tr>
-</table>
 
 </details>
 
