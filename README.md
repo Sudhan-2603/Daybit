@@ -154,11 +154,11 @@ Expand any workspace view below to inspect **Light** and **Dark** themes side-by
 <table>
   <tr>
     <td width="50%" align="center"><strong>Light Theme</strong></td>
-    <td width="50%" align="center"><strong>Dark Theme</strong></td>
+  
   </tr>
   <tr>
-    <td><img src="Screenshots/calendar-light.png" alt="Daybit Calendar Light Theme" /></td>
-    <td><img src="Screenshots/calendar-dark.png" alt="Daybit Calendar Dark Theme" /></td>
+    <td><img src="Screenshots/Screenshot 2026-12-04 203633.png" alt="Daybit Calendar Light Theme" /></td>
+   
   </tr>
 </table>
 
