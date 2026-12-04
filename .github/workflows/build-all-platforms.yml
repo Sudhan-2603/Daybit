@@ -128,7 +128,7 @@ jobs:
             cat > "$ARCH_STAGE/.PKGINFO" <<EOF
           pkgname = daybit
           pkgbase = daybit
-          pkgver = 0.2.0-1
+          pkgver = 0.3.0-1
           pkgdesc = Daybit - Minimalist, Real-Time Task Management Suite
           url = https://github.com/Sudhan-2603/Daybit
           builddate = $(date +%s)
@@ -140,7 +140,7 @@ jobs:
           depend = gtk3
           depend = libayatana-appindicator
           EOF
-            tar --zstd -cf "dist-linux/daybit-0.2.0-1-x86_64.pkg.tar.zst" -C "$ARCH_STAGE" .PKGINFO usr
+            tar --zstd -cf "dist-linux/daybit-0.3.0-1-x86_64.pkg.tar.zst" -C "$ARCH_STAGE" .PKGINFO usr
           fi
           ls -la dist-linux/
 
@@ -193,7 +193,7 @@ jobs:
           APK_FILE=$(find frontend/android -name "*.apk" | head -n 1)
           if [ -n "$APK_FILE" ]; then
             cp "$APK_FILE" dist-android/Daybit.apk
-            cp "$APK_FILE" dist-android/Daybit-v0.2.0.apk
+            cp "$APK_FILE" dist-android/Daybit-v0.3.0.apk
           fi
           ls -la dist-android/
 
@@ -231,11 +231,11 @@ jobs:
 
             ### 📦 All-Platform Installers & Binaries:
             - **🪟 Windows:** Download `Daybit.exe` (standalone with Daybit logo), `Daybit-Setup.exe` (NSIS), or `Daybit.msi` for Windows 10 & 11.
-            - **🐧 Ubuntu / Debian:** Install `daybit_0.2.0_amd64.deb` using `sudo dpkg -i daybit_0.2.0_amd64.deb`.
-            - **🐧 Arch Linux:** Install `daybit-0.2.0-1-x86_64.pkg.tar.zst` using `sudo pacman -U daybit-0.2.0-1-x86_64.pkg.tar.zst` or run `Daybit-0.2.0.AppImage`.
-            - **📱 Mobile Android:** Download and tap `Daybit.apk` (`Daybit-v0.2.0.apk`) to install on Android (Android 7.0 - 14+).
+            - **🐧 Ubuntu / Debian:** Install `daybit_0.3.0_amd64.deb` using `sudo dpkg -i daybit_0.3.0_amd64.deb`.
+            - **🐧 Arch Linux:** Install `daybit-0.3.0-1-x86_64.pkg.tar.zst` using `sudo pacman -U daybit-0.3.0-1-x86_64.pkg.tar.zst` or run `Daybit-0.3.0.AppImage`.
+            - **📱 Mobile Android:** Download and tap `Daybit.apk` (`Daybit-v0.3.0.apk`) to install on Android (Android 7.0 - 14+).
 
-            ### ✨ What's New in v0.2.0:
+            ### ✨ What's New in v0.3.0:
             - **Connect Day - Personal AI Assistance:** Programmatic API Key Generator in Settings (General) with full Tasks access scope and instant copy.
             - **Mobile-Optimized Layouts:** 2-column paired task and dashboard cards, fluid auto-layout calendar timeline, and capsule floating dock.
             - **Offline & Standalone Ready:** Native desktop windows with zero `localhost` refused connection issues.

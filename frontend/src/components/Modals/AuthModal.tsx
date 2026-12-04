@@ -131,9 +131,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       })
       .catch((err: any) => {
         if (!active) return;
-        if (err?.code && err.code !== 'auth/null-user') {
+        const code = err?.code;
+        if (
+          code &&
+          code !== 'auth/null-user' &&
+          code !== 'auth/network-request-failed' &&
+          code !== 'auth/internal-error'
+        ) {
           console.warn('Redirect sign-in error:', err);
           setError(err.message || 'Redirect sign-in failed.');
+        } else if (code === 'auth/network-request-failed') {
+          console.warn('Firebase redirect check skipped (network unavailable):', err.message);
         }
       })
       .finally(() => {
@@ -169,8 +177,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } catch (err: unknown) {
       await signOut(firebaseAuth).catch(() => undefined);
       const code = (err as any)?.code;
-      if (code === 'auth/unauthorized-domain') {
-        setError('Domain not authorized: Please add "daybit.sudhan.website" to Firebase Console -> Authentication -> Settings -> Authorized domains.');
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/network-request-failed') {
+        setError('Unable to reach Google Sign-In (network error). Check your connection or sign in using Email & Password.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError('Google Sign-In is not authorized on this origin. Please sign in with Email & Password.');
       } else {
         const message = err instanceof Error ? err.message : 'Google sign-in failed.';
         setError(message);
