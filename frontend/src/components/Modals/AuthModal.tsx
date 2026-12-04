@@ -76,7 +76,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       let tokens;
       if (isRegister) {
-        tokens = await api.register(email.trim(), password);
+        try {
+          tokens = await api.register(email.trim(), password);
+        } catch (regErr: any) {
+          const msg = (regErr?.message || '').toLowerCase();
+          if (msg.includes('exist') || msg.includes('409')) {
+            tokens = await api.login(email.trim(), password);
+          } else {
+            throw regErr;
+          }
+        }
       } else {
         tokens = await api.login(email.trim(), password);
       }
@@ -191,6 +200,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } finally {
       setOauthLoading(false);
     }
+  };
+
+  const handleOfflineLogin = () => {
+    const cleanEmail = (email.trim() || 'workspace@daybit.local').toLowerCase();
+    const localUser: User = {
+      id: `local_${btoa(cleanEmail).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`,
+      email: cleanEmail,
+      created_at: new Date().toISOString(),
+    };
+    const token = `local.${btoa(localUser.id)}.session`;
+    api.setTokens({ access_token: token, refresh_token: token, user: localUser });
+    api.setUser(localUser);
+    onSuccess(localUser);
   };
 
   if (!isOpen && !standalone) return null;
@@ -380,6 +402,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <span>Continue with Google</span>
               </>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOfflineLogin}
+            className="w-full py-2 rounded-full border border-zinc-200/70 dark:border-zinc-800/80 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-xs font-medium transition-colors"
+          >
+            Continue Offline (Local Workspace)
           </button>
 
           <div className="text-center pt-2">

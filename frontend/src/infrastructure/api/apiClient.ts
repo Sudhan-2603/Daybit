@@ -151,7 +151,8 @@ export class ApiClient {
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
+    const timeoutMs = endpoint.startsWith('/auth/') ? 8000 : 15000;
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
       let res = await fetch(`${API_BASE}${endpoint}`, {
@@ -265,7 +266,41 @@ export class ApiClient {
     return this.request<User>('/auth/me');
   }
 
+  private getLocalTasksKey(): string {
+    return `daybit.local_tasks.${this.getUser()?.id || 'default'}`;
+  }
+
+  private readLocalTasks(): Task[] {
+    try {
+      const raw = localStorage.getItem(this.getLocalTasksKey());
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private writeLocalTasks(tasks: Task[]): void {
+    try {
+      localStorage.setItem(this.getLocalTasksKey(), JSON.stringify(tasks));
+    } catch {}
+  }
+
   async getTasks(params?: { place?: Place | 'All'; status?: TaskStatus; search?: string }): Promise<Task[]> {
+    if (this.isOfflineSession()) {
+      let list = this.readLocalTasks();
+      if (params?.place && params.place !== 'All') {
+        list = list.filter((t) => t.place === params.place);
+      }
+      if (params?.status) {
+        list = list.filter((t) => t.status === params.status);
+      }
+      if (params?.search) {
+        const q = params.search.toLowerCase();
+        list = list.filter((t) => t.name.toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q));
+      }
+      return list;
+    }
+
     const query = new URLSearchParams();
     if (params?.place && params.place !== 'All') query.set('place', params.place);
     if (params?.status) query.set('status', params.status);
@@ -276,6 +311,32 @@ export class ApiClient {
   }
 
   async createTask(input: CreateTaskInput): Promise<Task> {
+    if (this.isOfflineSession()) {
+      const now = new Date().toISOString();
+      const newTask: Task = {
+        id: `local_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        user_id: this.getUser()?.id || 'local',
+        name: input.name,
+        description: input.description || '',
+        place: input.place || 'Work',
+        status: input.status || 'To Do',
+        progress_done: input.progress_done ?? 0,
+        progress_total: input.progress_total ?? 4,
+        due_at: input.due_at ?? null,
+        remind_at: input.remind_at ?? null,
+        ringtone: input.ringtone || 'chime',
+        tags: input.tags || [],
+        attachment_count: input.attachment_count ?? 0,
+        comment_count: input.comment_count ?? 0,
+        assignees: input.assignees || [],
+        created_at: now,
+        updated_at: now,
+      };
+      const all = this.readLocalTasks();
+      this.writeLocalTasks([newTask, ...all]);
+      return newTask;
+    }
+
     return this.request<Task>('/tasks', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -283,6 +344,22 @@ export class ApiClient {
   }
 
   async updateTask(id: string, input: UpdateTaskInput): Promise<Task> {
+    if (this.isOfflineSession()) {
+      const all = this.readLocalTasks();
+      const now = new Date().toISOString();
+      let updated: Task | null = null;
+      const next = all.map((t) => {
+        if (t.id === id) {
+          updated = { ...t, ...input, updated_at: now } as Task;
+          return updated;
+        }
+        return t;
+      });
+      this.writeLocalTasks(next);
+      if (updated) return updated;
+      throw new Error('Task not found');
+    }
+
     return this.request<Task>(`/tasks/${id}`, {
       method: 'PUT',
       body: JSON.stringify(input),
@@ -290,12 +367,35 @@ export class ApiClient {
   }
 
   async deleteTask(id: string): Promise<{ success: boolean; deleted_id: string }> {
+    if (this.isOfflineSession()) {
+      const all = this.readLocalTasks();
+      this.writeLocalTasks(all.filter((t) => t.id !== id));
+      return { success: true, deleted_id: id };
+    }
+
     return this.request<{ success: boolean; deleted_id: string }>(`/tasks/${id}`, {
       method: 'DELETE',
     });
   }
 
   async getDashboard(): Promise<DashboardStats> {
+    if (this.isOfflineSession()) {
+      const all = this.readLocalTasks();
+      const total = all.length;
+      const complete = all.filter((t) => t.status === 'Complete').length;
+      const avg =
+        total > 0
+          ? all.reduce((sum, t) => sum + ((t.progress_done || 0) / (t.progress_total || 4)) * 100, 0) / total
+          : 0;
+      return {
+        total_tasks: total,
+        completed_percentage: total > 0 ? (complete / total) * 100 : 0,
+        count_by_status: [],
+        count_by_place: [],
+        average_progress: avg,
+      };
+    }
+
     return this.request<DashboardStats>('/dashboard');
   }
 

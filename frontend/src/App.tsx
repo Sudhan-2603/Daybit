@@ -480,8 +480,12 @@ export function App() {
           : lightBg === 'light-mist' ? 'linear-gradient(135deg, #ffffff, #f4f4f5, #e4e4e7)' : undefined].filter(Boolean).join(', ') || undefined,
       }}
     >
-      {/* Direct Login Screen (shown before login when unauthenticated) */}
-      {!loading && !user ? (
+      {/* Loading Splash or Direct Login Screen (shown before login when unauthenticated) */}
+      {loading ? (
+        <div className="min-h-screen w-full flex items-center justify-center">
+          <div className="w-6 h-6 border-2 border-black dark:border-white border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : !user ? (
         <AuthModal
           isOpen={true}
           standalone
