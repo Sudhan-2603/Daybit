@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Place, Task, User } from '../../types';
+import { loadUserPrefs, type UserPreferencesState } from '../../services/userPrefs';
 import {
   connectGmail,
   connectGmailWithToken,
@@ -62,6 +63,14 @@ export const MailView: React.FC<MailViewProps> = ({
   const [searchText, setSearchText] = useState('');
   const [selectedPlace, setSelectedPlace] = useState<Place | 'All'>('All');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [sidebarPrefs, setSidebarPrefs] = useState<UserPreferencesState['sidebar']>(() => loadUserPrefs(user?.id).sidebar);
+
+  useEffect(() => {
+    setSidebarPrefs(loadUserPrefs(user?.id).sidebar);
+    const onPrefsUpdated = () => setSidebarPrefs(loadUserPrefs(user?.id).sidebar);
+    window.addEventListener('daybit:prefs-updated', onPrefsUpdated);
+    return () => window.removeEventListener('daybit:prefs-updated', onPrefsUpdated);
+  }, [user?.id]);
 
   // Gmail API state
   const storedGmail = getStoredGmailSession();
@@ -217,14 +226,15 @@ export const MailView: React.FC<MailViewProps> = ({
     }
   }, [activeSection, searchText, tasks, inboxTasks, todayTasks, upcomingTasks, completedTasks, selectedPlace, selectedTag]);
 
-  const navItems: { id: MailSection; label: string; icon: React.ReactNode; count?: number; accent?: boolean }[] = [
-    { id: 'search', label: 'Search', icon: <Search className="w-4 h-4" /> },
-    { id: 'inbox', label: 'Inbox', icon: <Inbox className="w-4 h-4" />, count: inboxTasks.length },
-    { id: 'today', label: 'Today', icon: <Calendar className="w-4 h-4" />, count: todayTasks.length, accent: true },
-    { id: 'upcoming', label: 'Upcoming', icon: <CalendarDays className="w-4 h-4" />, count: upcomingTasks.length },
-    { id: 'filters', label: 'Filters & Labels', icon: <LayoutGrid className="w-4 h-4" /> },
-    { id: 'completed', label: 'Completed', icon: <CheckCircle2 className="w-4 h-4" />, count: completedTasks.length },
+  const allNavItems: { id: MailSection; label: string; icon: React.ReactNode; count?: number; accent?: boolean; visible: boolean }[] = [
+    { id: 'search', label: 'Search', icon: <Search className="w-4 h-4" />, visible: true },
+    { id: 'inbox', label: 'Inbox', icon: <Inbox className="w-4 h-4" />, count: inboxTasks.length, visible: sidebarPrefs.inbox },
+    { id: 'today', label: 'Today', icon: <Calendar className="w-4 h-4" />, count: todayTasks.length, accent: true, visible: sidebarPrefs.today },
+    { id: 'upcoming', label: 'Upcoming', icon: <CalendarDays className="w-4 h-4" />, count: upcomingTasks.length, visible: sidebarPrefs.upcoming },
+    { id: 'filters', label: 'Filters & Labels', icon: <LayoutGrid className="w-4 h-4" />, visible: sidebarPrefs.filters },
+    { id: 'completed', label: 'Completed', icon: <CheckCircle2 className="w-4 h-4" />, count: completedTasks.length, visible: true },
   ];
+  const navItems = allNavItems.filter((item) => item.visible);
 
   const activeTitle = navItems.find((n) => n.id === activeSection)?.label || 'Inbox';
 
@@ -323,7 +333,7 @@ export const MailView: React.FC<MailViewProps> = ({
                     </span>
                     <span className="hidden lg:inline truncate">{item.label}</span>
                   </span>
-                  {typeof item.count === 'number' && item.count > 0 && (
+                  {sidebarPrefs.showTaskCount && typeof item.count === 'number' && item.count > 0 && (
                     <span
                       className={`hidden lg:inline-flex text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${
                         isActive

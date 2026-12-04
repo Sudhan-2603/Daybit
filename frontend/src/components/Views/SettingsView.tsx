@@ -283,7 +283,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   ];
 
   return (
-    <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-4 sm:py-6 animate-linear-enter">
+    <div className="w-full max-w-none mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 animate-linear-enter">
       {/* Settings Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
@@ -319,7 +319,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Main Settings Panel */}
-      <div className={`${activeTab === 'appearance' ? 'max-w-5xl' : 'max-w-4xl'} space-y-4 sm:space-y-6`}>
+      <div className={`${activeTab === 'appearance' ? 'w-full max-w-none' : 'max-w-4xl'} space-y-4 sm:space-y-6`}>
         {/* 1. GENERAL SETTINGS */}
         {activeTab === 'general' && (
           <div className="space-y-4 sm:space-y-6 animate-linear-enter">
@@ -762,9 +762,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         )}
 
-        {/* 2. APPEARANCE SETTINGS (Left Sidebar + Right Section Details with Entry/Exit Animation) */}
+        {/* 2. APPEARANCE SETTINGS (Full-Screen Left Sidebar + Right Section Details with Entry/Exit Animation) */}
         {activeTab === 'appearance' && (
-          <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 sm:gap-5 items-start animate-linear-enter">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-5 items-start animate-linear-enter w-full">
             {/* Left Sidebar */}
             <aside className="rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 p-2 sm:p-2.5 shadow-xs lg:sticky lg:top-20">
               <nav className="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">

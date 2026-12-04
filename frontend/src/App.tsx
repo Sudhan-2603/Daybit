@@ -29,6 +29,7 @@ import { FeedbackModal } from './components/Modals/FeedbackModal';
 import type { Task, Place, TaskStatus, User, DashboardStats, CreateTaskDto, UpdateTaskDto } from './types';
 import { api } from './services/api';
 import { archiveCurrentDeviceSession, recordActiveDeviceSession } from './services/deviceSession';
+import { loadUserPrefs, shouldSkipRemindersToday } from './services/userPrefs';
 import { wsService } from './services/websocket';
 import { getRedirectResult } from 'firebase/auth';
 import { firebaseAuth } from './services/firebase';
@@ -79,6 +80,7 @@ export function App() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [successToastOpen, setSuccessToastOpen] = useState(false);
+  const [celebrationTaskName, setCelebrationTaskName] = useState<string | null>(null);
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [sectionTransition, setSectionTransition] = useState<'enter' | 'exit'>('enter');
   const sectionTransitionTimer = useRef<number | null>(null);
@@ -275,7 +277,7 @@ export function App() {
           break;
 
         case 'TaskReminder':
-          if (event.payload?.task) {
+          if (event.payload?.task && !shouldSkipRemindersToday(user?.id)) {
             setReminderTask(event.payload.task);
             setReminderModalOpen(true);
             if ('Notification' in window && Notification.permission === 'granted') {
@@ -398,6 +400,10 @@ export function App() {
     const progress_done = status === 'Complete' ? (task.progress_total || 4) : 0;
     // Instant 0ms optimistic response
     setTasks((prev) => prev.map((item) => item.id === task.id ? { ...item, status, progress_done } : item));
+    if (status === 'Complete' && loadUserPrefs(user?.id).productivity.goalCelebrations) {
+      setCelebrationTaskName(task.name);
+      window.setTimeout(() => setCelebrationTaskName(null), 2800);
+    }
     // Asynchronous background persistence
     api.updateTask(task.id, { status, progress_done }).catch((err) => {
       console.error('Failed to sync task completion:', err);
@@ -406,6 +412,10 @@ export function App() {
   }, []);
 
   const handleRequestNotification = async (task: Task) => {
+    if (shouldSkipRemindersToday(user?.id)) {
+      alert('Reminders are paused today due to your Days Off or Vacation Mode settings.');
+      return;
+    }
     if (!('Notification' in window)) {
       alert('Notifications are not supported in this browser.');
       return;
@@ -698,6 +708,7 @@ export function App() {
         taskToEdit={taskToEdit}
         defaultStatus={defaultStatus}
         defaultDate={defaultDate}
+        userId={user?.id}
       />
 
       <ReminderNotificationModal
@@ -776,6 +787,18 @@ export function App() {
         title="Tasks Save successfully"
         message="Payment successful"
       />
+      {celebrationTaskName && (
+        <div className="pointer-events-none fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-6">
+          <div className="animate-module-enter rounded-3xl border border-emerald-200/80 dark:border-emerald-800/80 bg-black text-white dark:bg-white dark:text-black px-6 py-4 shadow-2xl flex items-center gap-3">
+            <span className="text-xl animate-bounce">🎉</span>
+            <div>
+              <p className="text-xs sm:text-sm font-extrabold tracking-tight">Task Completed!</p>
+              <p className="text-[11px] opacity-80 truncate max-w-[240px]">{celebrationTaskName}</p>
+            </div>
+            <span className="text-xl animate-bounce">✨</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

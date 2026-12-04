@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Volume2, BellRing, Calendar, Clock, Sparkles, Tag, Layers } from 'lucide-react';
+import { X, Volume2, BellRing, Calendar, Clock, Sparkles, Tag, Layers, Paperclip, Users } from 'lucide-react';
 import type { Task, Place, TaskStatus, CreateTaskDto, UpdateTaskDto, RingtoneType } from '../../types';
 import { audioService } from '../../services/audio';
+import { loadUserPrefs } from '../../services/userPrefs';
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface TaskModalProps {
   taskToEdit?: Task | null;
   defaultStatus?: TaskStatus;
   defaultDate?: string;
+  userId?: string | null;
 }
 
 const RINGTONES: { id: RingtoneType; label: string }[] = [
@@ -30,6 +32,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   taskToEdit,
   defaultStatus,
   defaultDate,
+  userId,
 }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -44,6 +47,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [progressDone, setProgressDone] = useState(0);
   const [progressTotal, setProgressTotal] = useState(4);
   const [tagsStr, setTagsStr] = useState('');
+  const [attachmentCount, setAttachmentCount] = useState(0);
+  const [attachmentNames, setAttachmentNames] = useState<string[]>([]);
+  const [assigneesStr, setAssigneesStr] = useState('');
+
+  const quickAddPrefs = loadUserPrefs(userId).quickAdd;
+  const showAttachments = quickAddPrefs.activeActions.includes('Attachment');
+  const showAssignees = quickAddPrefs.activeActions.includes('Assignee');
 
   useEffect(() => {
     if (taskToEdit) {
@@ -55,6 +65,20 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setProgressTotal(taskToEdit.progress_total || 4);
       setRingtone((taskToEdit.ringtone as RingtoneType) || 'chime');
       setBetweenAlerts('');
+      setAttachmentCount(taskToEdit.attachment_count || 0);
+      setAttachmentNames([]);
+      if (Array.isArray(taskToEdit.assignees)) {
+        setAssigneesStr(taskToEdit.assignees.join(', '));
+      } else if (typeof taskToEdit.assignees === 'string') {
+        try {
+          const parsedA = JSON.parse(taskToEdit.assignees);
+          setAssigneesStr(Array.isArray(parsedA) ? parsedA.join(', ') : taskToEdit.assignees);
+        } catch {
+          setAssigneesStr(taskToEdit.assignees);
+        }
+      } else {
+        setAssigneesStr('');
+      }
 
       let currentTags = '';
       if (Array.isArray(taskToEdit.tags)) {
@@ -106,6 +130,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setProgressDone(0);
       setProgressTotal(4);
       setTagsStr('');
+      setAttachmentCount(0);
+      setAttachmentNames([]);
+      setAssigneesStr('');
     }
   }, [taskToEdit, defaultStatus, defaultDate, isOpen]);
 
@@ -134,6 +161,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       .map((t) => t.trim())
       .filter((t) => t.length > 0);
 
+    const assignees = assigneesStr
+      .split(',')
+      .map((a) => a.trim())
+      .filter((a) => a.length > 0);
+
     const payload = {
       name: name.trim(),
       description: description.trim() || undefined,
@@ -145,6 +177,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       remind_at,
       ringtone,
       tags: tags.length > 0 ? tags : undefined,
+      attachment_count: attachmentCount > 0 ? attachmentCount : undefined,
+      assignees: assignees.length > 0 ? assignees : undefined,
     };
 
     onSave(payload, !!taskToEdit, taskToEdit?.id);
@@ -412,6 +446,62 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               />
             </div>
           </div>
+
+          {/* Quick Add Attachments & Assignees */}
+          {(showAttachments || showAssignees) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {showAttachments && (
+                <div>
+                  <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                    <Paperclip className="w-3 h-3" /> Attachments ({attachmentCount})
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <label className="flex-1 cursor-pointer px-3.5 py-2.5 text-xs rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50/80 dark:bg-zinc-900/70 text-zinc-600 dark:text-zinc-300 hover:border-black dark:hover:border-white transition-colors truncate">
+                      <input
+                        type="file"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files || []);
+                          if (files.length > 0) {
+                            setAttachmentCount((c) => c + files.length);
+                            setAttachmentNames((prev) => [...prev, ...files.map((f) => f.name)]);
+                          }
+                        }}
+                      />
+                      {attachmentNames.length > 0
+                        ? attachmentNames.join(', ')
+                        : 'Attach files...'}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={99}
+                      value={attachmentCount}
+                      onChange={(e) => setAttachmentCount(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-16 px-2.5 py-2.5 text-xs text-center rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white"
+                      title="Attachment count"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {showAssignees && (
+                <div>
+                  <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                    <Users className="w-3 h-3" /> Assignees
+                  </label>
+                  <input
+                    type="text"
+                    value={assigneesStr}
+                    onChange={(e) => setAssigneesStr(e.target.value)}
+                    placeholder="e.g., Alex, Taylor"
+                    className={inputClass}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Footer Submit */}
           <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-zinc-200/70 dark:border-zinc-800/80">
