@@ -76,7 +76,7 @@ export async function connectGmailWithToken(
   let resolvedEmail = fallbackEmail?.trim() || 'Connected Gmail';
   try {
     const profileRes = await fetch(
-      `https://gmail.googleapis.com/gmail/v1/users/me/profile?key=${encodeURIComponent(GOOGLE_GMAIL_API_KEY)}`,
+      'https://gmail.googleapis.com/gmail/v1/users/me/profile',
       {
         headers: { Authorization: `Bearer ${cleanToken}` },
       }
@@ -175,7 +175,6 @@ export async function fetchGmailInbox(
   const params = new URLSearchParams({
     maxResults: String(maxResults),
     q: query,
-    key: GOOGLE_GMAIL_API_KEY,
   });
   if (pageToken) {
     params.set('pageToken', pageToken);
@@ -213,7 +212,7 @@ export async function fetchGmailInbox(
   const details = await Promise.all(
     messageRefs.map(async (ref) => {
       const msgRes = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${ref.id}?format=full&key=${encodeURIComponent(GOOGLE_GMAIL_API_KEY)}`,
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${ref.id}?format=full`,
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,
