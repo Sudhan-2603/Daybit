@@ -98,7 +98,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     >
       <div className="w-full pb-8 animate-linear-enter">
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 items-start gap-4 px-4 sm:px-6 py-6">
-          {COLUMNS.map((col) => {
+          {COLUMNS.map((col, colIndex) => {
             const columnTasks = tasks.filter((t) => t.status === col.id);
             return (
               <KanbanColumn
@@ -106,6 +106,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                 id={col.id}
                 title={col.title}
                 tasks={columnTasks}
+                animationDelay={colIndex * 55}
                 onAddTask={onAddTask}
                 onEditTask={onEditTask}
                 onDeleteTask={onDeleteTask}

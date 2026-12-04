@@ -77,9 +77,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   };
 
   return (
-    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 animate-linear-enter">
+    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
       {/* Calendar Header with Light Grey Capsule Controls */}
-      <div className="flex items-center justify-between mb-6 backdrop-blur-xl bg-white/70 dark:bg-zinc-950/50 p-4 rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
+      <div className="animate-module-enter flex items-center justify-between mb-6 backdrop-blur-xl bg-white/70 dark:bg-zinc-950/50 p-4 rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-black dark:text-white">
             <CalendarIcon className="w-4 h-4" />
@@ -125,7 +125,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       </div>
 
       {/* Auto-layout Frosted Glass Calendar Grid */}
-      <div className="w-full backdrop-blur-xl bg-white/70 dark:bg-zinc-950/50 rounded-2xl sm:rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs overflow-hidden">
+      <div style={{ animationDelay: '75ms' }} className="animate-module-enter w-full backdrop-blur-xl bg-white/70 dark:bg-zinc-950/50 rounded-2xl sm:rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs overflow-hidden">
         {/* Days of Week Header - Auto-layout */}
         <div className="grid grid-cols-7 border-b border-zinc-200/60 dark:border-zinc-800/60 bg-zinc-50/50 dark:bg-zinc-900/40">
           {daysOfWeek.map((day) => (

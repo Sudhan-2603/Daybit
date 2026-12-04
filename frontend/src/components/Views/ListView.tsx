@@ -51,8 +51,8 @@ export const ListView: React.FC<ListViewProps> = ({
   };
 
   return (
-    <div className="max-w-[1600px] mx-auto px-6 py-6">
-      <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700/60 shadow-xs overflow-hidden">
+    <div className="max-w-[1600px] mx-auto px-6 py-6 animate-module-enter">
+      <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700/60 shadow-xs overflow-hidden animate-module-enter" style={{ animationDelay: '60ms' }}>
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/80 text-[11px] font-bold text-slate-400 uppercase tracking-wider">

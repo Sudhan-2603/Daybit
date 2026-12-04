@@ -93,6 +93,21 @@ html.dark .frosted-card {
   animation: cardEnter 0.24s ease-out both;
 }
 
+@keyframes moduleEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-module-enter {
+  animation: moduleEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;

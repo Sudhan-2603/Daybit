@@ -1,12 +1,36 @@
-import React from 'react';
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, ListTodo, RotateCcw, TrendingUp } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, ListTodo, RotateCcw } from 'lucide-react';
 import type { DashboardStats, Task } from '../../types';
 
 interface DashboardViewProps { stats: DashboardStats | null; tasks: Task[]; onRefresh: () => void; }
 const panel = 'rounded-2xl border border-zinc-200/80 bg-white/75 shadow-sm backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/65';
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const toDateKey = (date: Date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const getContributionLevelClass = (count: number) => {
+  if (count <= 0) {
+    return 'bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-800/80';
+  }
+  if (count === 1) {
+    return 'bg-[#9be9a8] dark:bg-[#0e4429] border border-[#84d993] dark:border-[#165937]';
+  }
+  if (count === 2) {
+    return 'bg-[#40c463] dark:bg-[#006d32] border border-[#34b155] dark:border-[#05823d]';
+  }
+  if (count === 3) {
+    return 'bg-[#30a14e] dark:bg-[#26a641] border border-[#288c42] dark:border-[#32ba4f]';
+  }
+  return 'bg-[#216e39] dark:bg-[#39d353] border border-[#1b5b2f] dark:border-[#4be364]';
+};
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ stats, tasks, onRefresh }) => {
+  const [hoveredCell, setHoveredCell] = useState<{ key: string; count: number; label: string } | null>(null);
+
   const today = new Date();
   const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const complete = tasks.filter((task) => task.status === 'Complete');
@@ -23,16 +47,67 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, tasks, onRe
     const dayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()];
     return { date, label: dayName, day: date.getDate(), today: date.toDateString() === today.toDateString() };
   });
-  const completeCounts = Array(7).fill(0) as number[];
-  complete.forEach((task) => {
-    const date = new Date(task.updated_at);
-    const index = Math.floor((new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() - weekStart.getTime()) / 86400000);
-    if (index >= 0 && index < 7) completeCounts[index]++;
-  });
-  const maxCount = Math.max(1, ...completeCounts);
-  const points = completeCounts.map((count, index) => ({ x: 32 + index * 62, y: 178 - (count / maxCount) * 126, count }));
-  const linePath = points.map(({ x, y }, index) => `${index ? 'L' : 'M'} ${x} ${y}`).join(' ');
-  const areaPath = `${linePath} L 404 190 L 32 190 Z`;
+
+  // Build GitHub-style 52-week contribution heatmap for completed tasks
+  const { weeks, monthLabels, totalYearCompleted } = useMemo(() => {
+    const countsByDay = new Map<string, number>();
+    complete.forEach((task) => {
+      const raw = task.updated_at || task.created_at;
+      if (!raw) return;
+      const d = new Date(raw);
+      if (isNaN(d.getTime())) return;
+      const key = toDateKey(d);
+      countsByDay.set(key, (countsByDay.get(key) || 0) + 1);
+    });
+
+    const endOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    // Align grid end to the Saturday of the current week
+    const endSaturday = new Date(endOfToday);
+    endSaturday.setDate(endSaturday.getDate() + (6 - endSaturday.getDay()));
+
+    const totalWeeks = 52;
+    const gridStart = new Date(endSaturday);
+    gridStart.setDate(gridStart.getDate() - (totalWeeks * 7 - 1));
+
+    const builtWeeks: { key: string; count: number; label: string; isFuture: boolean; isToday: boolean }[][] = [];
+    const builtMonths: { weekIndex: number; label: string }[] = [];
+    let lastMonth = -1;
+    let yearTotal = 0;
+
+    const todayKey = toDateKey(endOfToday);
+
+    for (let w = 0; w < totalWeeks; w++) {
+      const weekCol: { key: string; count: number; label: string; isFuture: boolean; isToday: boolean }[] = [];
+      for (let d = 0; d < 7; d++) {
+        const cellDate = new Date(gridStart);
+        cellDate.setDate(gridStart.getDate() + w * 7 + d);
+        const key = toDateKey(cellDate);
+        const isFuture = cellDate.getTime() > endOfToday.getTime();
+        const count = isFuture ? 0 : (countsByDay.get(key) || 0);
+        if (!isFuture) yearTotal += count;
+
+        if (d === 0 && cellDate.getMonth() !== lastMonth) {
+          lastMonth = cellDate.getMonth();
+          builtMonths.push({
+            weekIndex: w,
+            label: cellDate.toLocaleDateString(undefined, { month: 'short' }),
+          });
+        }
+
+        weekCol.push({
+          key,
+          count,
+          label: cellDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+          isFuture,
+          isToday: key === todayKey,
+        });
+      }
+      builtWeeks.push(weekCol);
+    }
+
+    return { weeks: builtWeeks, monthLabels: builtMonths, totalYearCompleted: yearTotal };
+  }, [complete, today.getFullYear(), today.getMonth(), today.getDate()]);
+
   const dueTasks = tasks.filter((task) => task.due_at && task.status !== 'Complete');
   const upcoming = [...dueTasks].sort((a, b) => new Date(a.due_at!).getTime() - new Date(b.due_at!).getTime()).slice(0, 5);
   const metrics = [
@@ -43,8 +118,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, tasks, onRe
   ];
 
   return (
-    <section className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-7 animate-linear-enter">
-      <header className="mb-5 flex items-center justify-between gap-3">
+    <section className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-7">
+      <header style={{ animationDelay: '0ms' }} className="mb-5 flex items-center justify-between gap-3 animate-module-enter">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">Daybit overview</p>
           <h1 className="mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">Dashboard</h1>
@@ -57,7 +132,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, tasks, onRe
       {/* Small metric cards arranged left and right vertically (2 columns on mobile) */}
       <div className="mb-4 grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
         {metrics.map((metric, index) => (
-          <article key={metric.title} style={{ animationDelay: `${index * 45}ms` }} className={`${panel} min-w-0 animate-card-enter p-3 sm:p-5`}>
+          <article key={metric.title} style={{ animationDelay: `${45 + index * 45}ms` }} className={`${panel} min-w-0 animate-module-enter p-3 sm:p-5`}>
             <div className="flex items-center justify-between gap-1.5">
               <span className="text-[10px] sm:text-[11px] font-semibold capitalize text-zinc-500 dark:text-zinc-400 truncate">{metric.title}</span>
               <span className={`flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-900 shrink-0 ${metric.tint}`}>{metric.icon}</span>
@@ -72,45 +147,107 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, tasks, onRe
       </div>
 
       <div className="space-y-4">
-        {/* Full-width Tasks completed trends directly under metric cards */}
-        <article className={`${panel} animate-card-enter p-4 sm:p-5 w-full`}>
-          <div className="mb-2 flex items-center justify-between">
+        {/* Full-width GitHub-Style Tasks Completed Trends */}
+        <article style={{ animationDelay: '220ms' }} className={`${panel} animate-module-enter p-4 sm:p-5 w-full`}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Tasks completed trends</h2>
-              <p className="mt-0.5 text-[10px] text-zinc-500">Completed tasks this week</p>
+              <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                <span className="font-semibold text-zinc-800 dark:text-zinc-200">{totalYearCompleted}</span>{' '}
+                {totalYearCompleted === 1 ? 'task' : 'tasks'} completed in the last year
+              </p>
             </div>
-            <span className="rounded-full bg-zinc-100 px-3 py-1 text-[10px] font-medium text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">This week</span>
+            <div className="flex items-center gap-2">
+              {hoveredCell && (
+                <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/70 px-2.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                  {hoveredCell.count} {hoveredCell.count === 1 ? 'task' : 'tasks'} on {hoveredCell.label}
+                </span>
+              )}
+              <span className="rounded-full bg-zinc-100 px-3 py-1 text-[10px] font-medium text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
+                52 weeks
+              </span>
+            </div>
           </div>
-          <div className="w-full overflow-hidden">
-            <svg viewBox="0 0 440 220" className="h-[180px] sm:h-[220px] w-full" role="img" aria-label="Completed tasks by day this week">
-              <defs>
-                <linearGradient id="daybitTrendFill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="#60a5fa" stopOpacity=".24" />
-                  <stop offset="100%" stopColor="#60a5fa" stopOpacity=".01" />
-                </linearGradient>
-              </defs>
-              {[45, 90, 135, 180].map((y) => (
-                <line key={y} x1="24" x2="416" y1={y} y2={y} stroke="currentColor" className="text-zinc-100 dark:text-zinc-900" strokeDasharray="3 5" />
-              ))}
-              <path d={areaPath} fill="url(#daybitTrendFill)" />
-              <path d={linePath} fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-              {points.map((point, index) => (
-                <g key={weekDays[index].label}>
-                  <circle cx={point.x} cy={point.y} r="4" fill="white" stroke="#2563eb" strokeWidth="2.5" />
-                  <text x={point.x} y="210" textAnchor="middle" className="fill-zinc-400 text-[9px]">{weekDays[index].label}</text>
-                </g>
-              ))}
-            </svg>
+
+          {/* GitHub Contribution Heatmap */}
+          <div className="w-full overflow-x-auto pb-2 no-scrollbar">
+            <div className="inline-flex flex-col min-w-max">
+              {/* Month Labels */}
+              <div className="flex items-center mb-1.5 pl-8">
+                <div className="relative h-3.5 w-full">
+                  {monthLabels.map((m, idx) => (
+                    <span
+                      key={`${m.label}-${idx}`}
+                      style={{ left: `${m.weekIndex * 15}px` }}
+                      className="absolute top-0 text-[10px] font-medium text-zinc-400 dark:text-zinc-500"
+                    >
+                      {m.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Day Labels + Heatmap Columns */}
+              <div className="flex items-start gap-2">
+                <div className="grid grid-rows-7 gap-[3px] text-[9.5px] font-medium text-zinc-400 dark:text-zinc-500 pr-1 select-none">
+                  <span className="h-[12px] leading-[12px]" />
+                  <span className="h-[12px] leading-[12px]">Mon</span>
+                  <span className="h-[12px] leading-[12px]" />
+                  <span className="h-[12px] leading-[12px]">Wed</span>
+                  <span className="h-[12px] leading-[12px]" />
+                  <span className="h-[12px] leading-[12px]">Fri</span>
+                  <span className="h-[12px] leading-[12px]" />
+                </div>
+
+                <div className="flex gap-[3px]">
+                  {weeks.map((week, wIdx) => (
+                    <div key={wIdx} className="grid grid-rows-7 gap-[3px]">
+                      {week.map((day) => (
+                        <div
+                          key={day.key}
+                          title={day.isFuture ? '' : `${day.count} ${day.count === 1 ? 'task' : 'tasks'} completed on ${day.label}`}
+                          onMouseEnter={() => !day.isFuture && setHoveredCell({ key: day.key, count: day.count, label: day.label })}
+                          onMouseLeave={() => setHoveredCell(null)}
+                          className={`w-[12px] h-[12px] rounded-[3px] transition-transform duration-150 ${
+                            day.isFuture
+                              ? 'opacity-0 pointer-events-none'
+                              : `${getContributionLevelClass(day.count)} hover:scale-125 hover:z-10 cursor-pointer ${
+                                  day.isToday ? 'ring-1 ring-zinc-900 dark:ring-white ring-offset-1 dark:ring-offset-zinc-950' : ''
+                                }`
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center justify-end gap-1.5 text-[10px] text-zinc-500">
-            <TrendingUp className="h-3 w-3 text-blue-600" />Completed tasks
+
+          {/* GitHub-style Footer Legend */}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-900 text-[10px] text-zinc-500 dark:text-zinc-400">
+            <span>
+              {hoveredCell
+                ? `${hoveredCell.count} ${hoveredCell.count === 1 ? 'task' : 'tasks'} completed on ${hoveredCell.label}`
+                : 'Daily completed task activity'}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <span>Less</span>
+              {[0, 1, 2, 3, 4].map((lvl) => (
+                <span
+                  key={lvl}
+                  className={`inline-block w-[10px] h-[10px] rounded-[2px] ${getContributionLevelClass(lvl)}`}
+                />
+              ))}
+              <span>More</span>
+            </div>
           </div>
         </article>
 
         {/* Under trends: Left side Tasks calendar and Right side Tasks overview */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">
           {/* Left Side: Tasks calendar */}
-          <article className={`${panel} animate-card-enter p-4 sm:p-5 flex flex-col h-full`}>
+          <article style={{ animationDelay: '280ms' }} className={`${panel} animate-module-enter p-4 sm:p-5 flex flex-col h-full`}>
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Tasks calendar</h2>
@@ -150,7 +287,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, tasks, onRe
           </article>
 
           {/* Right Side: Tasks overview */}
-          <article className={`${panel} animate-card-enter overflow-hidden p-4 sm:p-5 flex flex-col h-full`}>
+          <article style={{ animationDelay: '340ms' }} className={`${panel} animate-module-enter overflow-hidden p-4 sm:p-5 flex flex-col h-full`}>
             <div className="flex items-center justify-between border-b border-zinc-100 pb-3 dark:border-zinc-800">
               <div>
                 <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Tasks overview</h2>

@@ -9,6 +9,7 @@ interface KanbanColumnProps {
   id: TaskStatus;
   title: string;
   tasks: Task[];
+  animationDelay?: number;
   onAddTask: (status: TaskStatus) => void;
   onEditTask: (task: Task) => void;
   onDeleteTask: (id: string) => void;
@@ -52,6 +53,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   id,
   title,
   tasks,
+  animationDelay = 0,
   onAddTask,
   onEditTask,
   onDeleteTask,
@@ -73,7 +75,8 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   return (
     <div
       ref={setNodeRef}
-      className={`flex flex-col min-w-0 w-full backdrop-blur-xl bg-zinc-100/60 dark:bg-white/[0.04] rounded-3xl p-3 border transition-all duration-200 ease-linear ${
+      style={{ animationDelay: `${animationDelay}ms` }}
+      className={`animate-module-enter flex flex-col min-w-0 w-full backdrop-blur-xl bg-zinc-100/60 dark:bg-white/[0.04] rounded-3xl p-3 border transition-all duration-200 ease-linear ${
         isOver
           ? 'border-black dark:border-white ring-2 ring-black/10 dark:ring-white/20 bg-zinc-100/80 dark:bg-zinc-900/60'
           : 'border-zinc-200/60 dark:border-zinc-800/60'
