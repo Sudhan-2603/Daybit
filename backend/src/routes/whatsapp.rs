@@ -43,24 +43,28 @@ pub async fn verify_webhook(
 }
 
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 pub struct WhatsAppWebhookPayload {
     pub object: Option<String>,
     pub entry: Option<Vec<WhatsAppEntry>>,
 }
 
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 pub struct WhatsAppEntry {
     pub id: Option<String>,
     pub changes: Option<Vec<WhatsAppChange>>,
 }
 
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 pub struct WhatsAppChange {
     pub value: Option<WhatsAppValue>,
     pub field: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 pub struct WhatsAppValue {
     pub messaging_product: Option<String>,
     pub metadata: Option<serde_json::Value>,
@@ -68,6 +72,7 @@ pub struct WhatsAppValue {
 }
 
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 pub struct WhatsAppIncomingMessage {
     pub from: String,
     pub id: String,

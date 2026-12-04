@@ -43,8 +43,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 }) => {
   const [hoveredCell, setHoveredCell] = useState<{ key: string; count: number; label: string } | null>(null);
 
-  const today = new Date();
-  const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const [today] = useState(() => new Date());
+  const todayYear = today.getFullYear();
+  const todayMonth = today.getMonth();
+  const todayDate = today.getDate();
+  const dayStart = new Date(todayYear, todayMonth, todayDate).getTime();
   const complete = tasks.filter((task) => task.status === 'Complete');
   const active = tasks.filter((task) => task.status !== 'Complete');
   const overdue = active.filter((task) => task.due_at && new Date(task.due_at).getTime() < dayStart);
@@ -72,7 +75,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       countsByDay.set(key, (countsByDay.get(key) || 0) + 1);
     });
 
-    const endOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const endOfToday = new Date(todayYear, todayMonth, todayDate);
     // Align grid end to the Saturday of the current week
     const endSaturday = new Date(endOfToday);
     endSaturday.setDate(endSaturday.getDate() + (6 - endSaturday.getDay()));
@@ -118,7 +121,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
 
     return { weeks: builtWeeks, monthLabels: builtMonths, totalYearCompleted: yearTotal };
-  }, [complete, today.getFullYear(), today.getMonth(), today.getDate()]);
+  }, [complete, todayYear, todayMonth, todayDate]);
 
   const dueTasks = tasks.filter((task) => task.due_at && task.status !== 'Complete');
   const upcoming = [...dueTasks].sort((a, b) => new Date(a.due_at!).getTime() - new Date(b.due_at!).getTime()).slice(0, 5);

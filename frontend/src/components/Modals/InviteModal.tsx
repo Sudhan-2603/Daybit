@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Share2, Mail, Check, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { X, Share2, Mail } from 'lucide-react';
 import { Task, Invite } from '../../types';
 import { api } from '../../services/api';
 
@@ -15,20 +15,20 @@ export const InviteModal: React.FC<InviteModalProps> = ({ task, isOpen, onClose 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      loadInvites();
-    }
-  }, [isOpen]);
-
-  const loadInvites = async () => {
+  const loadInvites = useCallback(async () => {
     try {
       const data = await api.getInvites();
       setInvites(data);
     } catch {
       // Ignored
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      loadInvites();
+    }
+  }, [isOpen, loadInvites]);
 
   if (!isOpen || !task) return null;
 

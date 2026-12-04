@@ -24,7 +24,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 }) => {
   // Default to November (Month index 10 in JavaScript is November)
   const [currentDate, setCurrentDate] = useState(() => {
-    const d = new Date();
     // Default to November 2026
     return new Date(2026, 10, 10);
   });
@@ -51,7 +50,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     setCurrentDate(new Date(year, month + 1, 1));
   };
 
-  const today = new Date();
+  const [today] = useState(() => new Date());
   const isToday = (day: number) => {
     return (
       day === today.getDate() &&

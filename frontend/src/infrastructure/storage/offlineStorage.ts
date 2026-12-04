@@ -5,12 +5,8 @@ import type {
   Task,
   TaskStatus,
   UpdateTaskInput,
-  User,
 } from '../../domain/models';
-import {
-  DEFAULT_STARTER_TASKS,
-  STORAGE_KEYS,
-} from '../../domain/constants';
+import { STORAGE_KEYS } from '../../domain/constants';
 
 export class OfflineStorageEngine {
   private static instance: OfflineStorageEngine;

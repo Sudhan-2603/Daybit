@@ -93,7 +93,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
     }
   };
 
-  const processFirebaseUser = async (firebaseUser: any) => {
+  const processFirebaseUser = useCallback(async (firebaseUser: any) => {
     const idToken = await firebaseUser.getIdToken();
     try {
       const res = await api.signInWithFirebase(idToken);
@@ -107,7 +107,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
       console.error('Failed to sync Firebase session with MongoDB backend:', backendErr);
       setError(backendErr.message || 'Failed to authenticate with backend database. Please try again.');
     }
-  };
+  }, [onSuccess]);
 
   // Check for redirect sign-in result on mount
   useEffect(() => {
@@ -132,7 +132,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
     return () => {
       active = false;
     };
-  }, []);
+  }, [processFirebaseUser]);
 
   const handleGoogleSignIn = async (useRedirect = false) => {
     setError(null);

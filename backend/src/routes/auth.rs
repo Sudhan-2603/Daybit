@@ -38,6 +38,7 @@ pub struct FirebaseLoginDto {
 }
 
 #[derive(Deserialize, Debug)]
+#[allow(dead_code)]
 struct FirebaseTokenPayload {
     sub: Option<String>,
     user_id: Option<String>,

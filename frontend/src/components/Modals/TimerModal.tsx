@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Play, Pause, RotateCcw, Flag, Timer as TimerIcon, Watch, Plus } from 'lucide-react';
 import { audioService } from '../../services/audio';
 
@@ -16,6 +16,7 @@ export const TimerModal: React.FC<TimerModalProps> = ({ isOpen, onClose }) => {
   const [customMinutes, setCustomMinutes] = useState('60');
 
   const [stopwatchMs, setStopwatchMs] = useState(0);
+  const stopwatchMsRef = useRef(0);
   const [isStopwatchRunning, setIsStopwatchRunning] = useState(false);
   const [laps, setLaps] = useState<number[]>([]);
 
@@ -38,14 +39,18 @@ export const TimerModal: React.FC<TimerModalProps> = ({ isOpen, onClose }) => {
   }, [isTimerRunning, timerRemaining]);
 
   useEffect(() => {
-    let interval: any;
+    let interval: ReturnType<typeof setInterval> | undefined;
     if (isStopwatchRunning) {
-      const startTime = Date.now() - stopwatchMs;
+      const startTime = Date.now() - stopwatchMsRef.current;
       interval = setInterval(() => {
-        setStopwatchMs(Date.now() - startTime);
+        const elapsed = Date.now() - startTime;
+        stopwatchMsRef.current = elapsed;
+        setStopwatchMs(elapsed);
       }, 10);
     }
-    return () => clearInterval(interval);
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, [isStopwatchRunning]);
 
   if (!isOpen) return null;
@@ -76,6 +81,7 @@ export const TimerModal: React.FC<TimerModalProps> = ({ isOpen, onClose }) => {
 
   const handleResetStopwatch = () => {
     setIsStopwatchRunning(false);
+    stopwatchMsRef.current = 0;
     setStopwatchMs(0);
     setLaps([]);
   };

@@ -156,6 +156,57 @@ export function App() {
     });
   };
 
+  const setupWebSocket = useCallback(() => {
+    const token = api.getToken();
+    if (!token) return;
+
+    wsUnsubscribe.current?.();
+    wsService.connect(token);
+    wsService.onConnected(() => setWsConnected(true));
+    wsService.onDisconnected(() => setWsConnected(false));
+
+    wsUnsubscribe.current = wsService.subscribe((event) => {
+      switch (event.type) {
+        case 'TaskCreated':
+          if (event.payload) {
+            setTasks((prev) => mergeTasksById([event.payload], prev));
+            refreshDashboard();
+          }
+          break;
+
+        case 'TaskUpdated':
+          if (event.payload) {
+            setTasks((prev) =>
+              mergeTasksById([event.payload], prev.filter((task) => task.id !== event.payload.id))
+            );
+            refreshDashboard();
+          }
+          break;
+
+        case 'TaskDeleted':
+          if (event.payload?.id) {
+            setTasks((prev) => prev.filter((t) => t.id !== event.payload.id));
+            refreshDashboard();
+          }
+          break;
+
+        case 'TaskReminder': {
+          const activeUserId = api.getUser()?.id;
+          if (event.payload?.task && !shouldSkipRemindersToday(activeUserId)) {
+            setReminderTask(event.payload.task);
+            setReminderModalOpen(true);
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification(`Daybit reminder: ${event.payload.task.name}`, {
+                body: 'Your task reminder is due.',
+              });
+            }
+          }
+          break;
+        }
+      }
+    });
+  }, []);
+
   // Load Initial Data
   const initialize = useCallback(async () => {
     setLoading(true);
@@ -245,56 +296,7 @@ export function App() {
     } finally {
       setLoading(false);
     }
-  }, []);
-
-  const setupWebSocket = () => {
-    const token = api.getToken();
-    if (!token) return;
-
-    wsUnsubscribe.current?.();
-    wsService.connect(token);
-    wsService.onConnected(() => setWsConnected(true));
-    wsService.onDisconnected(() => setWsConnected(false));
-
-    wsUnsubscribe.current = wsService.subscribe((event) => {
-      switch (event.type) {
-        case 'TaskCreated':
-          if (event.payload) {
-            setTasks((prev) => mergeTasksById([event.payload], prev));
-            refreshDashboard();
-          }
-          break;
-
-        case 'TaskUpdated':
-          if (event.payload) {
-            setTasks((prev) =>
-              mergeTasksById([event.payload], prev.filter((task) => task.id !== event.payload.id))
-            );
-            refreshDashboard();
-          }
-          break;
-
-        case 'TaskDeleted':
-          if (event.payload?.id) {
-            setTasks((prev) => prev.filter((t) => t.id !== event.payload.id));
-            refreshDashboard();
-          }
-          break;
-
-        case 'TaskReminder':
-          if (event.payload?.task && !shouldSkipRemindersToday(user?.id)) {
-            setReminderTask(event.payload.task);
-            setReminderModalOpen(true);
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification(`Daybit reminder: ${event.payload.task.name}`, {
-                body: 'Your task reminder is due.',
-              });
-            }
-          }
-          break;
-      }
-    });
-  };
+  }, [setupWebSocket]);
 
   useEffect(() => {
     initialize();
@@ -414,7 +416,7 @@ export function App() {
       console.error('Failed to sync task completion:', err);
       setTasks((prev) => prev.map((item) => item.id === task.id ? { ...item, status: previousStatus, progress_done: previousProgress } : item));
     });
-  }, []);
+  }, [user?.id]);
 
   const handleRequestNotification = async (task: Task) => {
     if (shouldSkipRemindersToday(user?.id)) {

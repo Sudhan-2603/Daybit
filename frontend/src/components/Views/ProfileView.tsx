@@ -54,7 +54,7 @@ const DEFAULT_CONNECTIONS: ProfileConnections = {
 export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
   tasks,
-  wsConnected,
+  wsConnected: _wsConnected,
   onOpenSettings,
   onLogout,
 }) => {

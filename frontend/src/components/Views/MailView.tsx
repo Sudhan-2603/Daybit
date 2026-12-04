@@ -151,10 +151,10 @@ export const MailView: React.FC<MailViewProps> = ({
     }
   };
 
-  const todayStart = useMemo(() => {
+  const [todayStart] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  }, []);
+  });
   const tomorrowStart = todayStart + 86400000;
 
   const { inboxTasks, todayTasks, upcomingTasks, completedTasks, allTags } = useMemo(() => {

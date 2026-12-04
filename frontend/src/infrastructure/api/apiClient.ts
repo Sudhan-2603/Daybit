@@ -10,7 +10,6 @@ import type {
   User,
 } from '../../domain/models';
 import { STORAGE_KEYS } from '../../domain/constants';
-import { offlineStorage } from '../storage/offlineStorage';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '').trim() || 'https://daybit.onrender.com';
 

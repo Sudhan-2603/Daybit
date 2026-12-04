@@ -3,8 +3,6 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { 
   MoreHorizontal, 
-  Folder, 
-  MessageSquare, 
   Bell, 
   Share2, 
   Trash2, 
