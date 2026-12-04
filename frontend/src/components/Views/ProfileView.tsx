@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ShieldCheck,
   Smartphone,
   Monitor,
   Laptop,
   Settings,
   LogOut,
-  Wifi,
   Link2,
   ExternalLink,
   Plus,
@@ -185,7 +183,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="space-y-6">
           {/* Main User Card */}
           <div style={{ animationDelay: '50ms' }} className="animate-module-enter p-6 rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
-            <div className="flex items-center gap-4 mb-5">
+            <div className="flex items-center gap-4">
               <div className="relative">
                 <div className="w-16 h-16 rounded-full border-2 border-black dark:border-white bg-zinc-100 dark:bg-zinc-800 shadow-md flex items-center justify-center text-xl font-bold text-zinc-800 dark:text-white">
                   {(user?.email.charAt(0) || 'D').toUpperCase()}
@@ -200,29 +198,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <p className="text-xs text-zinc-400 font-mono">
                   {user?.email || 'demo@daybit.app'}
                 </p>
-              </div>
-            </div>
-
-            <div className="space-y-3 pt-4 border-t border-zinc-100 dark:border-zinc-800/80 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-500">Security Encryption</span>
-                <span className="font-semibold text-black dark:text-white flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Argon2 Hash</span>
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-500">Token Authorization</span>
-                <span className="font-semibold text-black dark:text-white">Pure-Rust HS256 JWT</span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-500">Live Sync Engine</span>
-                <span className={`font-semibold flex items-center gap-1 ${wsConnected ? 'text-emerald-500' : 'text-amber-500'}`}>
-                  <Wifi className="w-3.5 h-3.5" />
-                  <span>{wsConnected ? 'WebSocket Connected' : 'Realtime Standby'}</span>
-                </span>
               </div>
             </div>
           </div>
