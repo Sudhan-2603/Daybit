@@ -489,7 +489,6 @@ export function App() {
       <TabBar
         activeTab={activeTab}
         onChangeTab={changeTabWithTransition}
-        onOpenCalculator={() => setCalcModalOpen(true)}
         onOpenTimer={() => setTimerModalOpen(true)}
         onOpenWhatsApp={() => setWhatsAppModalOpen(true)}
         whatsAppEnabled={whatsAppEnabled}
@@ -590,6 +589,8 @@ export function App() {
                 stats={stats}
                 tasks={tasks}
                 onRefresh={refreshDashboard}
+                onOpenCalendar={() => changeTabWithTransition('calendar')}
+                onOpenCalculator={() => setCalcModalOpen(true)}
               />
             )}
 

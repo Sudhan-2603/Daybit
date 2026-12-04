@@ -1,8 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, ListTodo, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Calculator, CalendarDays, CheckCircle2, Clock3, ListTodo, RotateCcw } from 'lucide-react';
 import type { DashboardStats, Task } from '../../types';
 
-interface DashboardViewProps { stats: DashboardStats | null; tasks: Task[]; onRefresh: () => void; }
+interface DashboardViewProps {
+  stats: DashboardStats | null;
+  tasks: Task[];
+  onRefresh: () => void;
+  onOpenCalendar?: () => void;
+  onOpenCalculator?: () => void;
+}
 const panel = 'rounded-2xl border border-zinc-200/80 bg-white/75 shadow-sm backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/65';
 
 const toDateKey = (date: Date) => {
@@ -28,7 +34,13 @@ const getContributionLevelClass = (count: number) => {
   return 'bg-[#216e39] dark:bg-[#39d353] border border-[#1b5b2f] dark:border-[#4be364]';
 };
 
-export const DashboardView: React.FC<DashboardViewProps> = ({ stats, tasks, onRefresh }) => {
+export const DashboardView: React.FC<DashboardViewProps> = ({
+  stats,
+  tasks,
+  onRefresh,
+  onOpenCalendar,
+  onOpenCalculator,
+}) => {
   const [hoveredCell, setHoveredCell] = useState<{ key: string; count: number; label: string } | null>(null);
 
   const today = new Date();
@@ -124,9 +136,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, tasks, onRe
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">Daybit overview</p>
           <h1 className="mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">Dashboard</h1>
         </div>
-        <button onClick={onRefresh} className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/70 px-3.5 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-800">
-          <RotateCcw className="h-3.5 w-3.5" />Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenCalendar && (
+            <button onClick={onOpenCalendar} className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/70 px-3.5 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-800">
+              <CalendarDays className="h-3.5 w-3.5" />Calendar
+            </button>
+          )}
+          {onOpenCalculator && (
+            <button onClick={onOpenCalculator} className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/70 px-3.5 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-800">
+              <Calculator className="h-3.5 w-3.5" />Calculator
+            </button>
+          )}
+          <button onClick={onRefresh} className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/70 px-3.5 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-800">
+            <RotateCcw className="h-3.5 w-3.5" />Refresh
+          </button>
+        </div>
       </header>
 
       {/* Small metric cards arranged left and right vertically (2 columns on mobile) */}

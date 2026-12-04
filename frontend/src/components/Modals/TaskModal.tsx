@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Volume2 } from 'lucide-react';
+import { X, Volume2, BellRing, Calendar, Clock, Sparkles, Tag, Layers } from 'lucide-react';
 import type { Task, Place, TaskStatus, CreateTaskDto, UpdateTaskDto, RingtoneType } from '../../types';
 import { audioService } from '../../services/audio';
 
@@ -20,6 +20,9 @@ const RINGTONES: { id: RingtoneType; label: string }[] = [
   { id: 'gentle-gong', label: 'Gentle Gong' },
 ];
 
+const inputClass =
+  'w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900/70 text-black dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-black/10 dark:focus:ring-white/15 focus:border-black dark:focus:border-white transition-all duration-150';
+
 export const TaskModal: React.FC<TaskModalProps> = ({
   isOpen,
   onClose,
@@ -34,6 +37,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [status, setStatus] = useState<TaskStatus>('To Do');
   const [dueDate, setDueDate] = useState('');
   const [dueTime, setDueTime] = useState('17:00');
+  const [betweenAlerts, setBetweenAlerts] = useState('');
   const [remindDate, setRemindDate] = useState('');
   const [remindTime, setRemindTime] = useState('09:00');
   const [ringtone, setRingtone] = useState<RingtoneType>('chime');
@@ -50,6 +54,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setProgressDone(taskToEdit.progress_done);
       setProgressTotal(taskToEdit.progress_total || 4);
       setRingtone((taskToEdit.ringtone as RingtoneType) || 'chime');
+      setBetweenAlerts('');
 
       let currentTags = '';
       if (Array.isArray(taskToEdit.tags)) {
@@ -94,6 +99,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setStatus(defaultStatus || 'To Do');
       setDueDate(defaultDate || new Date().toISOString().split('T')[0]);
       setDueTime('18:00');
+      setBetweenAlerts('');
       setRemindDate('');
       setRemindTime('09:00');
       setRingtone('chime');
@@ -146,113 +152,127 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-linear-enter">
-      <div 
-        className="w-full max-w-xl backdrop-blur-2xl bg-white/95 dark:bg-black/95 rounded-3xl shadow-2xl border border-zinc-200/80 dark:border-zinc-800 overflow-hidden flex flex-col max-h-[90vh]"
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md animate-linear-enter"
+    >
+      <div
+        className="w-full max-w-xl backdrop-blur-2xl bg-white/95 dark:bg-zinc-950/95 rounded-3xl shadow-2xl border border-zinc-200/80 dark:border-zinc-800 overflow-hidden flex flex-col max-h-[92vh] animate-module-enter"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200/60 dark:border-zinc-800">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-black dark:text-white">
-              {taskToEdit ? 'Edit Task' : 'Create New Task'}
-            </h2>
-            <p className="text-xs text-zinc-400">Time, place, progress, and alerts</p>
+        {/* Modern Header */}
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-zinc-200/70 dark:border-zinc-800/80 bg-zinc-50/60 dark:bg-zinc-900/40">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-2xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center shadow-xs">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold tracking-tight text-black dark:text-white">
+                {taskToEdit ? 'Edit Task' : 'Create New Task'}
+              </h2>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Schedule, progress, and smart alerts
+              </p>
+            </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="p-2 rounded-full text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
         </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Task Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Design UI Layout Draft"
-              className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white transition-all duration-150"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Description
-            </label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Deliverables, scope, or notes..."
-              className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white transition-all duration-150"
-            />
-          </div>
-
-          {/* Place & Status Dual Selector */}
-          <div className="grid grid-cols-2 gap-4">
+        {/* Modern Form Body */}
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+          {/* Core Details */}
+          <div className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Place
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                Task Name *
               </label>
-              <select
-                value={place}
-                onChange={(e) => setPlace(e.target.value as Place)}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white"
-              >
-                <option value="College">College</option>
-                <option value="Work">Work</option>
-                <option value="Personal">Personal</option>
-              </select>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g., Design UI Layout Draft"
+                className={inputClass}
+              />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Status
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                Description
               </label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as TaskStatus)}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white"
-              >
-                <option value="To Do">To Do</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Review">Review</option>
-                <option value="Complete">Complete</option>
-              </select>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Deliverables, scope, or notes..."
+                className={`${inputClass} resize-none`}
+              />
+            </div>
+
+            {/* Place & Status Dual Selector */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <div>
+                <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  <Layers className="w-3 h-3" /> Place
+                </label>
+                <select
+                  value={place}
+                  onChange={(e) => setPlace(e.target.value as Place)}
+                  className={inputClass}
+                >
+                  <option value="College">College</option>
+                  <option value="Work">Work</option>
+                  <option value="Personal">Personal</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Status
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as TaskStatus)}
+                  className={inputClass}
+                >
+                  <option value="To Do">To Do</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Review">Review</option>
+                  <option value="Complete">Complete</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          {/* Segmented Progress */}
-          <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800">
-            <div className="flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2">
+          {/* Segmented Progress Card */}
+          <div className="p-4 rounded-2xl bg-zinc-50/90 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800/80">
+            <div className="flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2.5">
               <span>Segmented Progress</span>
-              <span className="font-bold text-black dark:text-white">
-                {progressDone} / {progressTotal} segments ({Math.round((progressDone / Math.max(1, progressTotal)) * 100)}%)
+              <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200/70 dark:border-zinc-700 text-[11px] font-bold text-black dark:text-white">
+                {progressDone} / {progressTotal} ({Math.round((progressDone / Math.max(1, progressTotal)) * 100)}%)
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <label className="block text-[11px] text-zinc-400 mb-1">Completed Segments</label>
+                <label className="block text-[11px] text-zinc-500 dark:text-zinc-400 mb-1">Completed Segments</label>
                 <input
                   type="number"
                   min="0"
                   max={progressTotal}
                   value={progressDone}
                   onChange={(e) => setProgressDone(Math.min(progressTotal, Math.max(0, parseInt(e.target.value) || 0)))}
-                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-black dark:text-white"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-black/10 dark:focus:ring-white/15"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-zinc-400 mb-1">Total Segments</label>
+                <label className="block text-[11px] text-zinc-500 dark:text-zinc-400 mb-1">Total Segments</label>
                 <input
                   type="number"
                   min="1"
@@ -263,7 +283,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     setProgressTotal(total);
                     if (progressDone > total) setProgressDone(total);
                   }}
-                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-black dark:text-white"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-black/10 dark:focus:ring-white/15"
                 />
               </div>
             </div>
@@ -272,7 +292,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               {Array.from({ length: progressTotal }).map((_, idx) => (
                 <div
                   key={idx}
-                  className={`h-2 rounded-full flex-1 transition-all duration-200 ease-linear ${
+                  className={`h-1.5 rounded-full flex-1 transition-all duration-200 ease-linear ${
                     idx < progressDone ? 'bg-black dark:bg-white' : 'bg-zinc-200 dark:bg-zinc-800'
                   }`}
                 />
@@ -280,103 +300,121 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             </div>
           </div>
 
-          {/* Due Date & Due Time */}
-          <div className="grid grid-cols-2 gap-4">
+          {/* Schedule & Alerts Card */}
+          <div className="p-4 rounded-2xl bg-zinc-50/70 dark:bg-zinc-900/40 border border-zinc-200/80 dark:border-zinc-800/80 space-y-3.5">
+            {/* Due Date & Due Time */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <div>
+                <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  <Calendar className="w-3 h-3" /> Due Date
+                </label>
+                <input
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  <Clock className="w-3 h-3" /> Due Time
+                </label>
+                <input
+                  type="time"
+                  value={dueTime}
+                  onChange={(e) => setDueTime(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {/* Between Alerts (Placed between Due Date and Reminder Date) */}
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Due Date
+              <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                <BellRing className="w-3 h-3" /> Between Alerts (Optional)
               </label>
               <input
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white"
+                type="text"
+                value={betweenAlerts}
+                onChange={(e) => setBetweenAlerts(e.target.value)}
+                placeholder="e.g., Every 15 mins between due date and reminder alert"
+                className={inputClass}
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Due Time
-              </label>
-              <input
-                type="time"
-                value={dueTime}
-                onChange={(e) => setDueTime(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white"
-              />
+
+            {/* Reminder Date & Time */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Reminder Date (Optional)
+                </label>
+                <input
+                  type="date"
+                  value={remindDate}
+                  onChange={(e) => setRemindDate(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Reminder Time
+                </label>
+                <input
+                  type="time"
+                  value={remindTime}
+                  onChange={(e) => setRemindTime(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
             </div>
           </div>
 
-          {/* Reminder Date & Time */}
-          <div className="grid grid-cols-2 gap-4">
+          {/* Ringtone & Tags */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Reminder Date (Optional)
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                Reminder Ringtone
+              </label>
+              <div className="flex items-center gap-2">
+                <select
+                  value={ringtone}
+                  onChange={(e) => setRingtone(e.target.value as RingtoneType)}
+                  className={inputClass}
+                >
+                  {RINGTONES.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => handlePreviewRingtone(ringtone)}
+                  className="shrink-0 flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-black dark:text-white hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+                  title="Preview sound"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>Test</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                <Tag className="w-3 h-3" /> Tags (comma separated)
               </label>
               <input
-                type="date"
-                value={remindDate}
-                onChange={(e) => setRemindDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white"
+                type="text"
+                value={tagsStr}
+                onChange={(e) => setTagsStr(e.target.value)}
+                placeholder="Design UI/UX, Frontend, Auth"
+                className={inputClass}
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Reminder Time
-              </label>
-              <input
-                type="time"
-                value={remindTime}
-                onChange={(e) => setRemindTime(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white"
-              />
-            </div>
-          </div>
-
-          {/* Ringtone Selection with Preview Button */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Task Reminder Ringtone
-            </label>
-            <div className="flex items-center gap-2">
-              <select
-                value={ringtone}
-                onChange={(e) => setRingtone(e.target.value as RingtoneType)}
-                className="flex-1 px-3 py-2 text-xs sm:text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white focus:outline-none"
-              >
-                {RINGTONES.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => handlePreviewRingtone(ringtone)}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-full bg-zinc-100 dark:bg-zinc-800 text-black dark:text-white hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                title="Preview sound"
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-                <span>Test</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Tags */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Tags (comma separated)
-            </label>
-            <input
-              type="text"
-              value={tagsStr}
-              onChange={(e) => setTagsStr(e.target.value)}
-              placeholder="Design UI/UX, Frontend, Auth"
-              className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-black dark:text-white focus:outline-none"
-            />
           </div>
 
           {/* Footer Submit */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-200/60 dark:border-zinc-800">
+          <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-zinc-200/70 dark:border-zinc-800/80">
             <button
               type="button"
               onClick={onClose}
@@ -386,7 +424,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-xs sm:text-sm font-semibold rounded-full bg-black dark:bg-white text-white dark:text-black active:scale-95 transition-all duration-150"
+              className="px-5 py-2 text-xs sm:text-sm font-semibold rounded-full bg-black dark:bg-white text-white dark:text-black shadow-sm hover:opacity-90 active:scale-95 transition-all duration-150"
             >
               {taskToEdit ? 'Save Changes' : 'Create Task'}
             </button>
