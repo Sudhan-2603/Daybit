@@ -162,9 +162,16 @@ const CheckboxPill: React.FC<{ checked: boolean; onChange: () => void }> = ({ ch
   </button>
 );
 
-export const UserPreferencesSections: React.FC<{ userId?: string | null; userEmail?: string | null }> = ({
+export type AppearancePrefSection = 'sidebar' | 'quickAdd' | 'productivity' | 'reminders' | 'notifications';
+
+export const UserPreferencesSections: React.FC<{
+  userId?: string | null;
+  userEmail?: string | null;
+  onlySection?: AppearancePrefSection;
+}> = ({
   userId,
   userEmail,
+  onlySection,
 }) => {
   const storageKey = `daybit.user_prefs.${userId || 'default'}`;
   const [prefs, setPrefs] = useState<UserPreferencesState>(() => {
@@ -234,6 +241,7 @@ export const UserPreferencesSections: React.FC<{ userId?: string | null; userEma
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* 1. SIDEBAR */}
+      {(!onlySection || onlySection === 'sidebar') && (
       <div className="animate-module-enter p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs space-y-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -325,8 +333,10 @@ export const UserPreferencesSections: React.FC<{ userId?: string | null; userEma
           </div>
         </div>
       </div>
+      )}
 
       {/* 2. QUICK ADD */}
+      {(!onlySection || onlySection === 'quickAdd') && (
       <div className="animate-module-enter p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs space-y-4">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-2xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-black dark:text-white">
@@ -409,8 +419,10 @@ export const UserPreferencesSections: React.FC<{ userId?: string | null; userEma
           </div>
         </div>
       </div>
+      )}
 
       {/* 3. PRODUCTIVITY */}
+      {(!onlySection || onlySection === 'productivity') && (
       <div className="animate-module-enter p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs space-y-4">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-2xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-black dark:text-white">
@@ -504,8 +516,10 @@ export const UserPreferencesSections: React.FC<{ userId?: string | null; userEma
           />
         </div>
       </div>
+      )}
 
       {/* 4. REMINDERS */}
+      {(!onlySection || onlySection === 'reminders') && (
       <div className="animate-module-enter p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs space-y-4">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-2xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-black dark:text-white">
@@ -584,8 +598,10 @@ export const UserPreferencesSections: React.FC<{ userId?: string | null; userEma
           </div>
         </div>
       </div>
+      )}
 
       {/* 5. NOTIFICATIONS & ACCOUNT UPDATES */}
+      {(!onlySection || onlySection === 'notifications') && (
       <div className="animate-module-enter p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -698,6 +714,7 @@ export const UserPreferencesSections: React.FC<{ userId?: string | null; userEma
           })}
         </div>
       </div>
+      )}
     </div>
   );
 };

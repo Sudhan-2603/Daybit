@@ -22,12 +22,18 @@ import {
   Clock,
   ShieldCheck,
   Sparkles,
-  X
+  X,
+  Sidebar as SidebarIcon,
+  PlusSquare,
+  Award,
+  AlarmClock,
 } from 'lucide-react';
 import type { TasksViewMode } from '../Modals/SettingsModal';
 import type { User } from '../../types';
 import { LANGUAGES, SupportedLanguage } from '../../services/i18n';
-import { UserPreferencesSections } from './UserPreferencesSections';
+import { UserPreferencesSections, type AppearancePrefSection } from './UserPreferencesSections';
+
+type AppearanceSectionId = 'theme' | AppearancePrefSection;
 
 interface ApiKeyRecord {
   id: string;
@@ -82,6 +88,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenFeedbacks,
 }) => {
   const [activeTab, setActiveTab] = useState<'general' | 'appearance'>('general');
+  const [appearanceSection, setAppearanceSection] = useState<AppearanceSectionId>('theme');
+  const [appearanceAnim, setAppearanceAnim] = useState<'enter' | 'exit'>('enter');
+
+  const switchAppearanceSection = (next: AppearanceSectionId) => {
+    if (next === appearanceSection) return;
+    setAppearanceAnim('exit');
+    window.setTimeout(() => {
+      setAppearanceSection(next);
+      setAppearanceAnim('enter');
+    }, 150);
+  };
   const [notificationStatus, setNotificationStatus] = useState<string>(() => {
     if ('Notification' in window) {
       return Notification.permission;
@@ -302,7 +319,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Main Settings Panel */}
-      <div className="max-w-4xl space-y-4 sm:space-y-6">
+      <div className={`${activeTab === 'appearance' ? 'max-w-5xl' : 'max-w-4xl'} space-y-4 sm:space-y-6`}>
         {/* 1. GENERAL SETTINGS */}
         {activeTab === 'general' && (
           <div className="space-y-4 sm:space-y-6 animate-linear-enter">
@@ -745,123 +762,164 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         )}
 
-        {/* 2. APPEARANCE SETTINGS */}
+        {/* 2. APPEARANCE SETTINGS (Left Sidebar + Right Section Details with Entry/Exit Animation) */}
         {activeTab === 'appearance' && (
-          <div className="space-y-4 sm:space-y-6 animate-linear-enter">
-            {/* Theme Toggle */}
-            <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
-              <h3 className="text-xs sm:text-sm font-bold text-black dark:text-white mb-1">
-                Appearance Theme
-              </h3>
-              <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mb-3 sm:mb-4">
-                Choose between high-contrast Pure White (#FFFFFF) or Obsidian Dark (#000000)
-              </p>
+          <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 sm:gap-5 items-start animate-linear-enter">
+            {/* Left Sidebar */}
+            <aside className="rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 p-2 sm:p-2.5 shadow-xs lg:sticky lg:top-20">
+              <nav className="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
+                {[
+                  { id: 'theme' as const, label: 'Theme & Colors', icon: <Palette className="w-4 h-4 shrink-0" /> },
+                  { id: 'sidebar' as const, label: 'Sidebar', icon: <SidebarIcon className="w-4 h-4 shrink-0" /> },
+                  { id: 'quickAdd' as const, label: 'Quick Add', icon: <PlusSquare className="w-4 h-4 shrink-0" /> },
+                  { id: 'productivity' as const, label: 'Productivity', icon: <Award className="w-4 h-4 shrink-0" /> },
+                  { id: 'reminders' as const, label: 'Reminders', icon: <AlarmClock className="w-4 h-4 shrink-0" /> },
+                  { id: 'notifications' as const, label: 'Notifications', icon: <Bell className="w-4 h-4 shrink-0" /> },
+                ].map((item) => {
+                  const isActive = appearanceSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => switchAppearanceSection(item.id)}
+                      className={`shrink-0 flex items-center gap-2.5 px-3 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold transition-all duration-150 ${
+                        isActive
+                          ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
+                          : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900'
+                      }`}
+                    >
+                      {item.icon}
+                      <span className="whitespace-nowrap">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                <button
-                  type="button"
-                  onClick={() => { if (darkMode) onToggleDarkMode(); }}
-                  className={`flex items-center gap-2 sm:gap-3 p-3 sm:p-4 rounded-2xl border text-xs font-semibold transition-all ${
-                    !darkMode
-                      ? 'border-black bg-zinc-100 text-black shadow-sm'
-                      : 'border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:border-zinc-300'
-                  }`}
-                >
-                  <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
-                  <div className="text-left">
-                    <span className="block font-bold text-xs sm:text-sm">Light Theme</span>
-                    <span className="text-[9.5px] sm:text-[10px] text-zinc-400">Pure #FFFFFF</span>
+            {/* Right Section Details with Entry & Exit Animation */}
+            <div className={`min-w-0 space-y-4 sm:space-y-6 ${appearanceAnim === 'exit' ? 'animate-linear-exit' : 'animate-module-enter'}`}>
+              {appearanceSection === 'theme' ? (
+                <>
+                  {/* Theme Toggle */}
+                  <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
+                    <h3 className="text-xs sm:text-sm font-bold text-black dark:text-white mb-1">
+                      Appearance Theme
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mb-3 sm:mb-4">
+                      Choose between high-contrast Pure White (#FFFFFF) or Obsidian Dark (#000000)
+                    </p>
+
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                      <button
+                        type="button"
+                        onClick={() => { if (darkMode) onToggleDarkMode(); }}
+                        className={`flex items-center gap-2 sm:gap-3 p-3 sm:p-4 rounded-2xl border text-xs font-semibold transition-all ${
+                          !darkMode
+                            ? 'border-black bg-zinc-100 text-black shadow-sm'
+                            : 'border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:border-zinc-300'
+                        }`}
+                      >
+                        <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
+                        <div className="text-left">
+                          <span className="block font-bold text-xs sm:text-sm">Light Theme</span>
+                          <span className="text-[9.5px] sm:text-[10px] text-zinc-400">Pure #FFFFFF</span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { if (!darkMode) onToggleDarkMode(); }}
+                        className={`flex items-center gap-2 sm:gap-3 p-3 sm:p-4 rounded-2xl border text-xs font-semibold transition-all ${
+                          darkMode
+                            ? 'border-white bg-zinc-900 text-white shadow-sm'
+                            : 'border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:border-zinc-300'
+                        }`}
+                      >
+                        <Moon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0" />
+                        <div className="text-left">
+                          <span className="block font-bold text-xs sm:text-sm">Dark Theme</span>
+                          <span className="text-[9.5px] sm:text-[10px] text-zinc-400">Pure #000000</span>
+                        </div>
+                      </button>
+                    </div>
                   </div>
-                </button>
 
-                <button
-                  type="button"
-                  onClick={() => { if (!darkMode) onToggleDarkMode(); }}
-                  className={`flex items-center gap-2 sm:gap-3 p-3 sm:p-4 rounded-2xl border text-xs font-semibold transition-all ${
-                    darkMode
-                      ? 'border-white bg-zinc-900 text-white shadow-sm'
-                      : 'border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:border-zinc-300'
-                  }`}
-                >
-                  <Moon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0" />
-                  <div className="text-left">
-                    <span className="block font-bold text-xs sm:text-sm">Dark Theme</span>
-                    <span className="text-[9.5px] sm:text-[10px] text-zinc-400">Pure #000000</span>
+                  {/* Dark Theme Background Color Circles */}
+                  <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Palette className="w-4 h-4 text-zinc-400" />
+                      <h3 className="text-xs sm:text-sm font-bold text-black dark:text-white">
+                        Dark Theme Background Colors
+                      </h3>
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mb-3 sm:mb-4">
+                      Color circles for background tinting in Dark Mode
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-3 sm:gap-3.5 mb-1">
+                      {darkColorCircles.map((circle) => (
+                        <button
+                          key={circle.id}
+                          type="button"
+                          title={circle.name}
+                          onClick={() => onSelectDarkBg(circle.id)}
+                          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 transition-all active:scale-90 flex items-center justify-center shadow-md ${
+                            darkBg === circle.id
+                              ? 'border-white ring-2 ring-white/60 scale-110'
+                              : 'border-zinc-700/80 hover:scale-105'
+                          }`}
+                          style={{ backgroundColor: circle.hex }}
+                        >
+                          {darkBg === circle.id && (
+                            <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[3]" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </button>
-              </div>
+
+                  {/* Light Theme Background Color Circles */}
+                  <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Palette className="w-4 h-4 text-zinc-400" />
+                      <h3 className="text-xs sm:text-sm font-bold text-black dark:text-white">
+                        Light Theme Background Colors
+                      </h3>
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mb-3 sm:mb-4">
+                      Color circles for background tinting in Light Mode
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-3 sm:gap-3.5 mb-1">
+                      {lightColorCircles.map((circle) => (
+                        <button
+                          key={circle.id}
+                          type="button"
+                          title={circle.name}
+                          onClick={() => onSelectLightBg(circle.id)}
+                          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 transition-all active:scale-90 flex items-center justify-center shadow-sm ${
+                            lightBg === circle.id
+                              ? 'border-black ring-2 ring-black/40 scale-110'
+                              : 'border-zinc-300 hover:scale-105'
+                          }`}
+                          style={{ backgroundColor: circle.hex }}
+                        >
+                          {lightBg === circle.id && (
+                            <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black stroke-[3]" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <UserPreferencesSections
+                  userId={user?.id}
+                  userEmail={user?.email}
+                  onlySection={appearanceSection}
+                />
+              )}
             </div>
-
-            {/* Dark Theme Background Color Circles */}
-            <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
-              <div className="flex items-center gap-2 mb-1">
-                <Palette className="w-4 h-4 text-zinc-400" />
-                <h3 className="text-xs sm:text-sm font-bold text-black dark:text-white">
-                  Dark Theme Background Colors
-                </h3>
-              </div>
-              <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mb-3 sm:mb-4">
-                Color circles for background tinting in Dark Mode
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 sm:gap-3.5 mb-1">
-                {darkColorCircles.map((circle) => (
-                  <button
-                    key={circle.id}
-                    type="button"
-                    title={circle.name}
-                    onClick={() => onSelectDarkBg(circle.id)}
-                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 transition-all active:scale-90 flex items-center justify-center shadow-md ${
-                      darkBg === circle.id
-                        ? 'border-white ring-2 ring-white/60 scale-110'
-                        : 'border-zinc-700/80 hover:scale-105'
-                    }`}
-                    style={{ backgroundColor: circle.hex }}
-                  >
-                    {darkBg === circle.id && (
-                      <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[3]" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Light Theme Background Color Circles */}
-            <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800/80 shadow-xs">
-              <div className="flex items-center gap-2 mb-1">
-                <Palette className="w-4 h-4 text-zinc-400" />
-                <h3 className="text-xs sm:text-sm font-bold text-black dark:text-white">
-                  Light Theme Background Colors
-                </h3>
-              </div>
-              <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mb-3 sm:mb-4">
-                Color circles for background tinting in Light Mode
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 sm:gap-3.5 mb-1">
-                {lightColorCircles.map((circle) => (
-                  <button
-                    key={circle.id}
-                    type="button"
-                    title={circle.name}
-                    onClick={() => onSelectLightBg(circle.id)}
-                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 transition-all active:scale-90 flex items-center justify-center shadow-sm ${
-                      lightBg === circle.id
-                        ? 'border-black ring-2 ring-black/40 scale-110'
-                        : 'border-zinc-300 hover:scale-105'
-                    }`}
-                    style={{ backgroundColor: circle.hex }}
-                  >
-                    {lightBg === circle.id && (
-                      <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black stroke-[3]" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Sidebar, Quick Add, Productivity, Reminders & Notifications (Per-User) */}
-            <UserPreferencesSections userId={user?.id} userEmail={user?.email} />
           </div>
         )}
 
