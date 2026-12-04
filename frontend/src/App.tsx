@@ -8,6 +8,7 @@ import { ListView } from './components/Views/ListView';
 import { EmptyTasksView } from './components/Views/EmptyTasksView';
 import { CalendarView } from './components/Views/CalendarView';
 import { DashboardView } from './components/Views/DashboardView';
+import { LandingView } from './components/Views/LandingView';
 import { MailView } from './components/Views/MailView';
 import { ProfileView } from './components/Views/ProfileView';
 import { SettingsView } from './components/Views/SettingsView';
@@ -180,7 +181,7 @@ export function App() {
         setUser(null);
         setTasks([]);
         setStats(null);
-        setAuthModalOpen(true);
+        setAuthModalOpen(false);
         return;
       }
 
@@ -197,7 +198,7 @@ export function App() {
           setUser(null);
           setTasks([]);
           setStats(null);
-          setAuthModalOpen(true);
+          setAuthModalOpen(false);
           return;
         }
       }
@@ -229,7 +230,7 @@ export function App() {
       setUser(null);
       setTasks([]);
       setStats(null);
-      setAuthModalOpen(true);
+      setAuthModalOpen(false);
     } finally {
       setLoading(false);
     }
@@ -445,7 +446,7 @@ export function App() {
     setUser(null);
     setTasks([]);
     setStats(null);
-    setAuthModalOpen(true);
+    setAuthModalOpen(false);
   };
 
   return (
@@ -458,8 +459,18 @@ export function App() {
           : lightBg === 'light-mist' ? 'linear-gradient(135deg, #ffffff, #f4f4f5, #e4e4e7)' : undefined].filter(Boolean).join(', ') || undefined,
       }}
     >
-      {/* Frosted Glass Header with Compact Search & Filter */}
-      <Navbar
+      {/* Entry Screen (shown before login when unauthenticated) */}
+      {!loading && !user ? (
+        <LandingView
+          darkMode={darkMode}
+          onToggleDarkMode={toggleDarkMode}
+          onLoginClick={() => setAuthModalOpen(true)}
+          onStartFreeClick={() => setAuthModalOpen(true)}
+        />
+      ) : (
+        <>
+          {/* Frosted Glass Header with Compact Search & Filter */}
+          <Navbar
         user={user}
         onOpenNewTask={() => {
           setTaskToEdit(null);
@@ -670,6 +681,8 @@ export function App() {
           </>
         )}
       </main>
+        </>
+      )}
 
       {/* --- Modals --- */}
       <TaskModal
