@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronDown, Inbox, Layers, Moon, Sun } from 'lucide-react';
+import { ArrowRight, CalendarDays, CheckCircle2, Inbox, Layers, Moon, Sun } from 'lucide-react';
 import daybitLogo from '../../assets/daybit-logo.png';
 
 interface LandingViewProps {
@@ -32,25 +32,8 @@ export const LandingView: React.FC<LandingViewProps> = ({
             </span>
           </div>
 
-          {/* Right: Navigation Links + Theme + Log in + Start for free */}
-          <div className="flex items-center gap-2 sm:gap-5">
-            <nav className="hidden md:flex items-center gap-6 text-xs sm:text-[13px] font-medium text-zinc-600 dark:text-zinc-300">
-              <a href="#features" className="hover:text-black dark:hover:text-white transition-colors">
-                Features
-              </a>
-              <a href="#features" className="hover:text-black dark:hover:text-white transition-colors">
-                For Teams
-              </a>
-              <span className="inline-flex items-center gap-1 cursor-pointer hover:text-black dark:hover:text-white transition-colors">
-                Resources <ChevronDown className="w-3.5 h-3.5" />
-              </span>
-              <a href="#features" className="hover:text-black dark:hover:text-white transition-colors">
-                Pricing
-              </a>
-            </nav>
-
-            <div className="hidden md:block h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
-
+          {/* Right: Theme + Log in + Start for free */}
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={onToggleDarkMode}
