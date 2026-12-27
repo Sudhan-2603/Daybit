@@ -1,0 +1,222 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-light: #ffffff;
+    --bg-dark: #000000;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #111827;
+    font-family: var(--app-font, 'Inter'), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow-x: hidden;
+    transition: background-color 0.25s linear, color 0.25s linear;
+  }
+
+  html.dark body {
+    background-color: #000000;
+    color: #f9fafb;
+  }
+}
+
+/* Frosted glass utilities */
+.frosted-glass {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(229, 231, 235, 0.8);
+}
+
+html.dark .frosted-glass {
+  background: rgba(10, 10, 10, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.frosted-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(243, 244, 246, 1);
+}
+
+html.dark .frosted-card {
+  background: rgba(18, 18, 18, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Linear animations */
+@keyframes fadeInLinear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeOutLinear {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.animate-linear-enter {
+  animation: fadeInLinear 0.22s linear forwards;
+}
+
+.animate-linear-exit {
+  animation: fadeOutLinear 0.2s linear forwards;
+}
+
+@keyframes cardEnter {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-card-enter {
+  animation: cardEnter 0.24s ease-out both;
+}
+
+@keyframes moduleEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-module-enter {
+  animation: moduleEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Hide scrollbar while preserving scroll functionality */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Razorpay Buy Me a Coffee embed button alignment inside modal */
+.razorpay-coffee-btn form {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  line-height: 1;
+}
+
+/* Smooth tactile card entrance & hover animations */
+@keyframes cardPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-pop {
+  animation: cardPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card-motion {
+  animation: cardPopIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+}
+
+.card-motion:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.06);
+}
+
+html.dark .card-motion:hover {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+}
+
+/* Apply smooth entrance + subtle lift to dashboard/workspace cards globally */
+main section,
+main .rounded-2xl.border,
+main .rounded-3xl.border {
+  animation: cardPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
+}
+
+main .rounded-2xl.border:hover,
+main .rounded-3xl.border:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.05);
+}
+
+html.dark main .rounded-2xl.border:hover,
+html.dark main .rounded-3xl.border:hover {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+}
+
+main section:nth-child(2),
+main .grid > *:nth-child(2) {
+  animation-delay: 45ms;
+}
+main section:nth-child(3),
+main .grid > *:nth-child(3) {
+  animation-delay: 90ms;
+}
+main section:nth-child(4),
+main .grid > *:nth-child(4) {
+  animation-delay: 135ms;
+}
+
+/* Modern unified form controls */
+main input:not([type='checkbox']):not([type='radio']):not([type='range']),
+main select,
+main textarea {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+main input:not([type='checkbox']):not([type='radio']):not([type='range']):focus,
+main select:focus,
+main textarea:focus {
+  border-color: #18181b;
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
+}
+
+html.dark main input:not([type='checkbox']):not([type='radio']):not([type='range']):focus,
+html.dark main select:focus,
+html.dark main textarea:focus {
+  border-color: #f4f4f5;
+  box-shadow: 0 0 0 3px rgba(244, 244, 245, 0.12);
+}

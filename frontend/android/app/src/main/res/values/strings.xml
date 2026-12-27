@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Daybit</string>
+    <string name="title_activity_main">Daybit</string>
+    <string name="package_name">daybit.app</string>
+    <string name="custom_url_scheme">daybit.app</string>
+</resources>
