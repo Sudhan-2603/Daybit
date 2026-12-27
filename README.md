@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://github.com/Sudhan-2603/Daybit/releases/tag/v0.4.1"><img src="https://img.shields.io/badge/Release-v0.4.1-000000?style=for-the-badge&logo=github&logoColor=white" alt="Release v0.4.1" /></a>
-  <a href="https://sudhan-2603.github.io/Daybit/"><img src="https://img.shields.io/badge/Web%20App-Live-000000?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Web App" /></a>
+  <a href="https://daybit.sudhan.website/"><img src="https://img.shields.io/badge/Web%20App-Live-000000?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Web App" /></a>
   <img src="https://img.shields.io/badge/React-19-000000?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
   <img src="https://img.shields.io/badge/Rust-Axum%200.7-000000?style=for-the-badge&logo=rust&logoColor=white" alt="Rust Axum" />
   <img src="https://img.shields.io/badge/Tauri%202-Win%20%7C%20Linux-000000?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri 2" />
@@ -93,7 +93,7 @@ Click your platform below to expand direct download links and install commands:
 
 <br />
 
-- **Live URL:** [https://sudhan-2603.github.io/Daybit/](https://sudhan-2603.github.io/Daybit/)
+- **Live URL:** [https://daybit.sudhan.website/](https://daybit.sudhan.website/)
 - Automatically deployed on every push to `main` via [`.github/workflows/deploy-frontend.yml`](.github/workflows/deploy-frontend.yml).
 
 </details>
