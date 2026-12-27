@@ -3,7 +3,15 @@ import { X, Lock, Mail, CheckCircle2, UserCheck, AlertCircle, Sun, Moon, Sparkle
 import authIllustration from '../../assets/auth-illustration.jpg';
 import { api } from '../../services/api';
 import { firebaseAuth, googleProvider } from '../../services/firebase';
-import { signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'firebase/auth';
+import {
+  GoogleAuthProvider,
+  getRedirectResult,
+  signInWithCredential,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+} from 'firebase/auth';
+import { isNativeAndroid, signInWithNativeGoogle } from '../../services/nativeGoogleAuth';
 import type { User } from '../../types';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { TermsModal } from './TermsModal';
@@ -148,8 +156,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   }, [onSuccess]);
 
-  // Check for redirect sign-in result on mount
+  // Check for redirect sign-in result on mount (web/desktop only; Android uses native Credential Manager)
   useEffect(() => {
+    if (isNativeAndroid()) return;
     let active = true;
     getRedirectResult(firebaseAuth)
       .then(async (result) => {
@@ -182,15 +191,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   }, [processFirebaseUser]);
 
   const isTauriApp = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
-  const isCapacitorNative =
-    typeof window !== 'undefined' && Boolean((window as any).Capacitor?.isNativePlatform?.());
 
   const handleGoogleSignIn = async (useRedirect = false) => {
     setError(null);
     setOauthLoading(true);
     try {
-      if (isCapacitorNative) {
-        setError('Google Sign-In is blocked inside Android WebViews without a native SHA-1 OAuth client. Please sign in with Email & Password or Continue Offline below.');
+      if (isNativeAndroid()) {
+        const nativeResult = await signInWithNativeGoogle();
+
+        // Best-effort sync with JS Firebase Auth SDK so web-side Firebase helpers stay aligned.
+        if (nativeResult.googleIdToken) {
+          const cred = GoogleAuthProvider.credential(nativeResult.googleIdToken);
+          await signInWithCredential(firebaseAuth, cred).catch(() => undefined);
+        }
+
+        const res = await api.signInWithFirebase(nativeResult.idToken, nativeResult.email);
+        api.setTokens(res);
+        const user = res.user || (await api.getMe());
+        if (user) {
+          api.setUser(user);
+          onSuccess(user);
+        }
         return;
       }
 
@@ -214,7 +235,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } catch (err: unknown) {
       await signOut(firebaseAuth).catch(() => undefined);
       const code = (err as any)?.code;
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'CANCELLED') {
         return;
       }
       if (code === 'auth/network-request-failed') {
@@ -222,7 +243,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       } else if (code === 'auth/unauthorized-domain') {
         setError('Add "tauri.localhost" to Firebase Authorised domains for desktop Google Sign-In, or sign in with Email & Password below.');
       } else {
-        const message = err instanceof Error ? err.message : 'Google sign-in failed.';
+        const message =
+          err instanceof Error
+            ? err.message
+            : typeof (err as { message?: unknown })?.message === 'string'
+              ? (err as { message: string }).message
+              : 'Google sign-in failed.';
         setError(message);
       }
     } finally {

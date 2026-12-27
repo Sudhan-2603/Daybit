@@ -1016,7 +1016,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <span>Community Feedbacks & Reviews</span>
           </button>
           <div className="text-[10px] text-zinc-400 font-mono mt-1">
-            Daybit v0.4.0 • React 19 • Rust Axum
+            Daybit v0.4.1 • React 19 • Rust Axum
           </div>
         </div>
       </div>

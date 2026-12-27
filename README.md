@@ -11,7 +11,7 @@
 **Daybit** is a full-stack task manager and productivity suite crafted with **React 19 + TypeScript**, a high-speed **Rust (Axum)** backend, **MongoDB** persistence, **WebSocket** live synchronization, **Firebase Auth**, **Tauri 2** native desktop builds (**Windows**, **Ubuntu**, **Arch Linux**), and **Capacitor** mobile builds (**Android APK**).
 
 <p>
-  <a href="https://github.com/Sudhan-2603/Daybit/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/Release-v0.3.0-000000?style=for-the-badge&logo=github&logoColor=white" alt="Release v0.3.0" /></a>
+  <a href="https://github.com/Sudhan-2603/Daybit/releases/tag/v0.4.1"><img src="https://img.shields.io/badge/Release-v0.4.1-000000?style=for-the-badge&logo=github&logoColor=white" alt="Release v0.4.1" /></a>
   <a href="https://sudhan-2603.github.io/Daybit/"><img src="https://img.shields.io/badge/Web%20App-Live-000000?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Web App" /></a>
   <img src="https://img.shields.io/badge/React-19-000000?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
   <img src="https://img.shields.io/badge/Rust-Axum%200.7-000000?style=for-the-badge&logo=rust&logoColor=white" alt="Rust Axum" />
@@ -20,7 +20,7 @@
 </p>
 
 <p>
-  <a href="#-interactive-downloads-v030"><strong>Downloads (v0.3.0)</strong></a> •
+  <a href="#-interactive-downloads-v041"><strong>Downloads (v0.4.1)</strong></a> •
   <a href="#-interactive-screenshot-tour"><strong>Screenshots</strong></a> •
   <a href="#-feature-explorer"><strong>Features</strong></a> •
   <a href="#%EF%B8%8F-architecture--sync-flow"><strong>Architecture</strong></a> •
@@ -32,33 +32,33 @@
 
 ---
 
-## 🚀 Interactive Downloads (`v0.3.0`)
+## 🚀 Interactive Downloads (`v0.4.1`)
 
 Click your platform below to expand direct download links and install commands:
 
 <details open>
-<summary><strong>🪟 Windows (Daybit_0.3.0_x64-setup.exe &amp; MSI)</strong></summary>
+<summary><strong>🪟 Windows (Daybit_0.4.1_x64-setup.exe &amp; MSI)</strong></summary>
 
 <br />
 
 | Package | Format | Link |
 | :--- | :--- | :--- |
-| **Installer (Recommended)** | `Daybit_0.3.0_x64-setup.exe` | [Download Windows EXE](https://github.com/Sudhan-2603/Daybit/releases/download/v0.3.0/Daybit_0.3.0_x64-setup.exe) |
-| **Enterprise Installer** | `Daybit_0.3.0_x64_en-US.msi` | [Download Windows MSI](https://github.com/Sudhan-2603/Daybit/releases/download/v0.3.0/Daybit_0.3.0_x64_en-US.msi) |
+| **Installer (Recommended)** | `Daybit_0.4.1_x64-setup.exe` | [Download Windows EXE](https://github.com/Sudhan-2603/Daybit/releases/download/v0.4.1/Daybit_0.4.1_x64-setup.exe) |
+| **Enterprise Installer** | `Daybit_0.4.1_x64_en-US.msi` | [Download Windows MSI](https://github.com/Sudhan-2603/Daybit/releases/download/v0.4.1/Daybit_0.4.1_x64_en-US.msi) |
 
 - Includes embedded **Daybit** rounded-square app icon, direct Login screen, Email/Password auth, and automatic local workspace fallback.
 
 </details>
 
 <details>
-<summary><strong>🐧 Ubuntu / Debian (daybit_0.3.0_amd64.deb)</strong></summary>
+<summary><strong>🐧 Ubuntu / Debian (daybit_0.4.1_amd64.deb)</strong></summary>
 
 <br />
 
-- **Download:** [`daybit_0.3.0_amd64.deb`](https://github.com/Sudhan-2603/Daybit/releases/download/v0.3.0/Daybit_0.3.0_amd64.deb)
+- **Download:** [`daybit_0.4.1_amd64.deb`](https://github.com/Sudhan-2603/Daybit/releases/download/v0.4.1/daybit_0.4.1_amd64.deb)
 - **Install:**
   ```bash
-  sudo dpkg -i daybit_0.3.0_amd64.deb
+  sudo dpkg -i daybit_0.4.1_amd64.deb
   sudo apt-get install -f
   ```
 
@@ -69,11 +69,11 @@ Click your platform below to expand direct download links and install commands:
 
 <br />
 
-- **Download:** [`Daybit_0.3.0_amd64.AppImage`](https://github.com/Sudhan-2603/Daybit/releases/download/v0.3.0/Daybit_0.3.0_amd64.AppImage)
+- **Download:** [`Daybit_0.4.1_amd64.AppImage`](https://github.com/Sudhan-2603/Daybit/releases/download/v0.4.1/Daybit_0.4.1_amd64.AppImage)
 - **Run on Arch / Fedora / Any Distro:**
   ```bash
-  chmod +x Daybit_0.3.0_amd64.AppImage
-  ./Daybit_0.3.0_amd64.AppImage
+  chmod +x Daybit_0.4.1_amd64.AppImage
+  ./Daybit_0.4.1_amd64.AppImage
   ```
 
 </details>
@@ -83,8 +83,8 @@ Click your platform below to expand direct download links and install commands:
 
 <br />
 
-- **Download:** [`Daybit.apk`](https://github.com/Sudhan-2603/Daybit/releases/download/v0.3.0/Daybit.apk) (or [`Daybit-v0.3.0.apk`](https://github.com/Sudhan-2603/Daybit/releases/download/v0.3.0/Daybit-v0.3.0.apk))
-- Configured with `daybit.app`, `google-services:4.6.0`, `firebase-bom:35.2.0`, `https://localhost` Capacitor origin, adaptive Daybit launcher icon, and mobile-aligned layouts across every screen.
+- **Download:** [`Daybit.apk`](https://github.com/Sudhan-2603/Daybit/releases/download/v0.4.1/Daybit.apk) (or [`Daybit-v0.4.1.apk`](https://github.com/Sudhan-2603/Daybit/releases/download/v0.4.1/Daybit-v0.4.1.apk))
+- Configured with `daybit.app`, `google-services:4.6.0`, `firebase-bom:35.2.0`, native Credential Manager Google Sign-In bridge, `https://localhost` Capacitor origin, adaptive Daybit launcher icon, and mobile-aligned layouts across every screen.
 
 </details>
 
@@ -285,6 +285,15 @@ Expand any workspace view below to inspect **Light** and **Dark** themes side-by
   </tr>
 </table>
 
+<details open>
+<summary><strong>✨ What's New in v0.4.1 (Changelog)</strong></summary>
+
+- **Native Android Google Sign-In:** Added Android Credential Manager (`GetSignInWithGoogleOption`) + Firebase Auth Capacitor bridge (`GoogleAuthPlugin`), replacing the Android WebView block.
+- **Unified Version Alignment:** Bumped Web, Tauri desktop, Rust backend, and Android (`versionCode 4`, `versionName "0.4.1"`) to `0.4.1`.
+- Includes all v0.4.0 features (Connect Day API key generator, mobile-optimized layouts, live MongoDB Atlas + Axum sync).
+
+</details>
+
 <details>
 <summary><strong>✨ What's New in v0.3.0 (Changelog)</strong></summary>
 
@@ -434,5 +443,5 @@ Daybit/
 ---
 
 <div align="center">
-  <sub>Built with Rust, React 19, TypeScript, Tauri 2 &amp; Capacitor · <a href="https://github.com/Sudhan-2603/Daybit/releases/tag/v0.3.0">Daybit v0.3.0</a></sub>
+  <sub>Built with Rust, React 19, TypeScript, Tauri 2 &amp; Capacitor · <a href="https://github.com/Sudhan-2603/Daybit/releases/tag/v0.4.1">Daybit v0.4.1</a></sub>
 </div>

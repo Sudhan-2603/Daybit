@@ -41,6 +41,7 @@ import { loadUserPrefs, shouldSkipRemindersToday } from './services/userPrefs';
 import { wsService } from './services/websocket';
 import { getRedirectResult } from 'firebase/auth';
 import { firebaseAuth } from './services/firebase';
+import { isNativeAndroid, signOutNativeGoogle } from './services/nativeGoogleAuth';
 import {
   loadProductivityData,
   saveProductivityData,
@@ -279,26 +280,28 @@ export function App() {
   const initialize = useCallback(async () => {
     setLoading(true);
     try {
-      // Check if user is returning from a Google OAuth redirect flow (with 1500ms safety timeout)
-      try {
-        const redirectRes = await Promise.race([
-          getRedirectResult(firebaseAuth),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))
-        ]);
-        if (redirectRes?.user) {
-          const idToken = await redirectRes.user.getIdToken();
-          try {
-            const res = await api.signInWithFirebase(idToken);
-            api.setTokens(res);
-            if (res.user) {
-              api.setUser(res.user);
+      // Check if user is returning from a Google OAuth redirect flow on web/desktop (with 1500ms safety timeout)
+      if (!isNativeAndroid()) {
+        try {
+          const redirectRes = await Promise.race([
+            getRedirectResult(firebaseAuth),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))
+          ]);
+          if (redirectRes?.user) {
+            const idToken = await redirectRes.user.getIdToken();
+            try {
+              const res = await api.signInWithFirebase(idToken);
+              api.setTokens(res);
+              if (res.user) {
+                api.setUser(res.user);
+              }
+            } catch (e) {
+              console.warn('Redirect sync error:', e);
             }
-          } catch (e) {
-            console.warn('Redirect sync error:', e);
           }
+        } catch (redirectErr) {
+          console.warn('Redirect auth check completed:', redirectErr);
         }
-      } catch (redirectErr) {
-        console.warn('Redirect auth check completed:', redirectErr);
       }
 
       const token = api.getToken();
@@ -534,6 +537,7 @@ export function App() {
 
   const handleLogout = () => {
     archiveCurrentDeviceSession(user?.id);
+    void signOutNativeGoogle();
     api.logout();
     setUser(null);
     setTasks([]);

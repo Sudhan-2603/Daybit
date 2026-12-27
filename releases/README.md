@@ -1,6 +1,6 @@
 # Daybit releases
 
-The current release is **[Daybit v0.4.0](v0.4/README.md)** (Android APK, Windows `.exe`, and GitHub Actions CI packages for Ubuntu `.deb`, Arch Linux `.pkg.tar.zst`/`.AppImage`, and Windows `.msi`/NSIS).
+The current release is **[Daybit v0.4.1](v0.4.1/README.md)** (Android APK, Windows `.exe`/`.msi`/NSIS, Ubuntu `.deb`, and Arch Linux `.pkg.tar.zst`/`.AppImage` built automatically in GitHub Actions).
 
 Live site: **https://daybit.sudhan.website/**
 
