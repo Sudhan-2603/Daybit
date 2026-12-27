@@ -26,7 +26,6 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -142,7 +141,7 @@ public class GoogleAuthPlugin extends Plugin {
         final GoogleIdTokenCredential googleCredential;
         try {
             googleCredential = GoogleIdTokenCredential.createFrom(credential.getData());
-        } catch (GoogleIdTokenParsingException e) {
+        } catch (Exception e) {
             call.reject("Failed to parse Google ID token: " + safeMessage(e), "INVALID_CREDENTIAL");
             return;
         }
