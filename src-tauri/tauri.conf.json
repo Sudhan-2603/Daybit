@@ -4,9 +4,9 @@
   "version": "0.4.1",
   "identifier": "app.daybit.taskmanager",
   "build": {
-    "beforeDevCommand": "npm --prefix ../frontend run dev",
+    "beforeDevCommand": "npm --prefix ../frontend run dev:desktop",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "npm --prefix ../frontend run build",
+    "beforeBuildCommand": "npm --prefix ../frontend run build:desktop",
     "frontendDist": "../frontend/dist"
   },
   "app": {

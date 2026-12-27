@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { isNativeAndroid, restoreNativeGoogle, signOutNativeGoogle } from './services/nativeGoogleAuth';
 import { PartyPopper, Sparkles } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import type { MainTab } from './components/TabBar';
@@ -41,7 +42,6 @@ import { loadUserPrefs, shouldSkipRemindersToday } from './services/userPrefs';
 import { wsService } from './services/websocket';
 import { getRedirectResult } from 'firebase/auth';
 import { firebaseAuth } from './services/firebase';
-import { isNativeAndroid, signOutNativeGoogle } from './services/nativeGoogleAuth';
 import {
   loadProductivityData,
   saveProductivityData,
@@ -280,13 +280,10 @@ export function App() {
   const initialize = useCallback(async () => {
     setLoading(true);
     try {
-      // Check if user is returning from a Google OAuth redirect flow on web/desktop (with 1500ms safety timeout)
-      if (!isNativeAndroid()) {
+      // Complete browser OAuth redirects before checking the backend session.
+      if (!isNativeAndroid() && !api.isDesktopApp()) {
         try {
-          const redirectRes = await Promise.race([
-            getRedirectResult(firebaseAuth),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))
-          ]);
+          const redirectRes = await getRedirectResult(firebaseAuth);
           if (redirectRes?.user) {
             const idToken = await redirectRes.user.getIdToken();
             try {
@@ -301,6 +298,18 @@ export function App() {
           }
         } catch (redirectErr) {
           console.warn('Redirect auth check completed:', redirectErr);
+        }
+      }
+
+      // Android may recreate the WebView while the native Google account chooser
+      // is open. If that happens, the original sign-in promise is gone even
+      // though Firebase has saved the native user. Resume the backend session.
+      if (!api.getToken() && isNativeAndroid()) {
+        try {
+          const session = await restoreNativeGoogle();
+          if (session.idToken) await api.signInWithFirebase(session.idToken);
+        } catch (nativeAuthErr) {
+          console.warn('Restoring the native Firebase session failed:', nativeAuthErr);
         }
       }
 
@@ -535,14 +544,28 @@ export function App() {
     }
   };
 
-  const handleLogout = () => {
+  const handleAuthSuccess = (account: User) => {
+    const token = api.getToken();
+    setUser(account);
+    setAuthModalOpen(false);
+    recordActiveDeviceSession(account.id);
+    setupWebSocket();
+    api.getTasks().then((items) => {
+      if (api.getToken() === token) setTasks(mergeTasksById(items));
+    }).catch(console.warn);
+    api.getDashboardStats().then((dashboard) => {
+      if (api.getToken() === token) setStats(dashboard);
+    }).catch(console.warn);
+  };
+
+  const handleLogout = async () => {
     archiveCurrentDeviceSession(user?.id);
-    void signOutNativeGoogle();
     api.logout();
     setUser(null);
     setTasks([]);
     setStats(null);
     setAuthModalOpen(false);
+    await signOutNativeGoogle();
   };
 
   return (
@@ -587,12 +610,7 @@ export function App() {
           darkMode={darkMode}
           onToggleDarkMode={toggleDarkMode}
           onClose={() => {}}
-          onSuccess={async (u) => {
-            setUser(u);
-            api.setUser(u);
-            setAuthModalOpen(false);
-            await refreshDashboard();
-          }}
+          onSuccess={handleAuthSuccess}
         />
       ) : (
         <>
@@ -981,21 +999,13 @@ export function App() {
         }}
       />
 
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => {
-          if (user) setAuthModalOpen(false);
-        }}
-        onSuccess={(u) => {
-          setUser(u);
-          api.setUser(u);
-          recordActiveDeviceSession(u.id);
-          setAuthModalOpen(false);
-          api.getTasks().then((t) => setTasks(mergeTasksById(t))).catch(console.warn);
-          api.getDashboardStats().then(setStats).catch(console.warn);
-          setupWebSocket();
-        }}
-      />
+      {user && authModalOpen && (
+        <AuthModal
+          isOpen
+          onClose={() => setAuthModalOpen(false)}
+          onSuccess={handleAuthSuccess}
+        />
+      )}
 
       <InviteModal
         isOpen={inviteModalOpen}

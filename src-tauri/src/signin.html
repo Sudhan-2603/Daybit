@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Sign in to Daybit</title>
+    <style>
+      :root { color-scheme: light dark; font: 16px/1.55 system-ui, sans-serif; }
+      body { display: grid; place-items: center; min-height: 100dvh; margin: 0; background: #f5f7fb; color: #181e29; }
+      main { max-width: 360px; margin: 20px; padding: clamp(24px, 5vw, 42px); background: white; border: 1px solid #dfe5ef; border-radius: 20px; box-shadow: 0 14px 50px #1b30400a; }
+      strong { display: flex; align-items: center; gap: 9px; }
+      svg { width: 28px; height: 28px; }
+      h1 { font-size: 28px; letter-spacing: -.8px; margin: 32px 0 8px; }
+      p { margin: 0; color: #525f73; }
+      button { width: 100%; padding: 12px; margin-top: 26px; font: inherit; font-weight: 600; color: white; background: #225ec0; border: 0; border-radius: 9px; cursor: pointer; }
+      button:hover { background: #164a9e; }
+      button:disabled { cursor: wait; opacity: .65; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #101317; color: #f7f8fb; }
+        main { background: #1b2028; border-color: #30394a; }
+        p { color: #bac6d9; }
+      }
+    </style>
+    <script defer src="/signin.js"></script>
+  </head>
+  <body>
+    <main>
+      <strong><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#225ec0"/><path d="M7 14l5 5 9-10" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> Daybit</strong>
+      <h1>Sign in to Daybit</h1>
+      <p role="status">Connecting to the desktop app…</p>
+      <button type="button" disabled>Continue with Google</button>
+    </main>
+  </body>
+</html>

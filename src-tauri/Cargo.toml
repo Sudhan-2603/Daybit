@@ -13,6 +13,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.0.0", features = [] }
 
 [dependencies]
+axum = { version = "0.7", default-features = false, features = ["http1", "tokio", "ws"] }
+open = { version = "5.4", features = ["shellexecute-on-windows"] }
+tokio = { version = "1", features = ["macros", "net", "sync", "time"] }
+uuid = { version = "1", features = ["v4"] }
 tauri = { version = "2.0.0", features = [] }
 tauri-plugin-notification = "2.0.0"
 tauri-plugin-shell = "2.0.0"

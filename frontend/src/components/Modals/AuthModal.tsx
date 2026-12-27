@@ -1,17 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { isNativeAndroid, signInWithNativeGoogle } from '../../services/nativeGoogleAuth';
+import { invoke } from '@tauri-apps/api/core';
 import { X, Lock, Mail, CheckCircle2, UserCheck, AlertCircle, Sun, Moon, Sparkles } from 'lucide-react';
 import authIllustration from '../../assets/auth-illustration.jpg';
 import { api } from '../../services/api';
 import { firebaseAuth, googleProvider } from '../../services/firebase';
-import {
-  GoogleAuthProvider,
-  getRedirectResult,
-  signInWithCredential,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-} from 'firebase/auth';
-import { isNativeAndroid, signInWithNativeGoogle } from '../../services/nativeGoogleAuth';
+import { signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
 import type { User } from '../../types';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { TermsModal } from './TermsModal';
@@ -45,6 +39,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [oauthLoading, setOauthLoading] = useState(false);
   const [emailExists, setEmailExists] = useState<boolean | null>(null);
   const [checkingEmail, setCheckingEmail] = useState(false);
+  const [desktopStep, setDesktopStep] = useState<'browser' | 'workspace' | null>(null);
+  const awaitingBrowser = useRef(false);
+
+  const cancelBrowserLogin = () => {
+    if (!awaitingBrowser.current) return;
+    awaitingBrowser.current = false;
+    void invoke('cancel_google_login').catch(() => setError('Could not cancel. Close the sign-in tab to retry.'));
+  };
+  useEffect(() => cancelBrowserLogin, []);
 
   useEscapeKey(isOpen, onClose);
 
@@ -86,6 +89,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading || oauthLoading) return;
     setError(null);
 
     if (isRegister && confirmPassword && password !== confirmPassword) {
@@ -140,118 +144,88 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  const processFirebaseUser = useCallback(async (firebaseUser: any) => {
-    const idToken = await firebaseUser.getIdToken();
+  const processFirebaseToken = useCallback(async (idToken: string, email?: string | null): Promise<boolean> => {
     try {
-      const res = await api.signInWithFirebase(idToken, firebaseUser.email);
-      api.setTokens(res);
+      const res = await api.signInWithFirebase(idToken, email);
       const user = res.user || await api.getMe();
-      if (user) {
-        api.setUser(user);
-        onSuccess(user);
-      }
+      if (!user?.id) throw new Error('Daybit did not return an account. Please try again.');
+      api.setUser(user);
+      onSuccess(user);
+      return true;
     } catch (backendErr: any) {
-      console.error('Failed to sync Firebase session with MongoDB backend:', backendErr);
-      setError(backendErr.message || 'Failed to authenticate with backend database. Please try again.');
+      const reason = backendErr?.name === 'AbortError'
+        ? 'The server took too long to respond.'
+        : backendErr?.message || 'Please try again.';
+      setError('Google signed you in, but Daybit could not open your workspace. ' + reason);
+      return false;
     }
   }, [onSuccess]);
 
-  // Check for redirect sign-in result on mount (web/desktop only; Android uses native Credential Manager)
-  useEffect(() => {
-    if (isNativeAndroid()) return;
-    let active = true;
-    getRedirectResult(firebaseAuth)
-      .then(async (result) => {
-        if (!active || !result?.user) return;
-        setOauthLoading(true);
-        await processFirebaseUser(result.user);
-      })
-      .catch((err: any) => {
-        if (!active) return;
-        const code = err?.code;
-        if (
-          code &&
-          code !== 'auth/null-user' &&
-          code !== 'auth/network-request-failed' &&
-          code !== 'auth/internal-error'
-        ) {
-          console.warn('Redirect sign-in error:', err);
-          setError(err.message || 'Redirect sign-in failed.');
-        } else if (code === 'auth/network-request-failed') {
-          console.warn('Firebase redirect check skipped (network unavailable):', err.message);
-        }
-      })
-      .finally(() => {
-        if (active) setOauthLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [processFirebaseUser]);
-
-  const isTauriApp = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+  const isTauriApp = api.isDesktopApp();
+  const isCapacitorNative = isNativeAndroid();
+  const isMobileBrowser =
+    typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
   const handleGoogleSignIn = async (useRedirect = false) => {
+    if (loading || oauthLoading) return;
     setError(null);
     setOauthLoading(true);
     try {
-      if (isNativeAndroid()) {
-        const nativeResult = await signInWithNativeGoogle();
-
-        // Best-effort sync with JS Firebase Auth SDK so web-side Firebase helpers stay aligned.
-        if (nativeResult.googleIdToken) {
-          const cred = GoogleAuthProvider.credential(nativeResult.googleIdToken);
-          await signInWithCredential(firebaseAuth, cred).catch(() => undefined);
-        }
-
-        const res = await api.signInWithFirebase(nativeResult.idToken, nativeResult.email);
-        api.setTokens(res);
-        const user = res.user || (await api.getMe());
-        if (user) {
-          api.setUser(user);
-          onSuccess(user);
-        }
+      if (isTauriApp) {
+        awaitingBrowser.current = true;
+        setDesktopStep('browser');
+        const token = await invoke<string>('google_login');
+        if (!awaitingBrowser.current) return;
+        awaitingBrowser.current = false;
+        setDesktopStep('workspace');
+        await processFirebaseToken(token);
         return;
       }
 
-      if (useRedirect && !isTauriApp) {
+      if (isCapacitorNative) {
+        const { idToken } = await signInWithNativeGoogle();
+        await processFirebaseToken(idToken);
+        return;
+      }
+
+      if (useRedirect || isMobileBrowser) {
         await signInWithRedirect(firebaseAuth, googleProvider);
         return;
       }
 
       try {
         const result = await signInWithPopup(firebaseAuth, googleProvider);
-        await processFirebaseUser(result.user);
+        await processFirebaseToken(await result.user.getIdToken(), result.user.email);
       } catch (popupErr: any) {
-        if (!isTauriApp && (popupErr?.code === 'auth/popup-blocked' || popupErr?.message?.includes('popup-blocked'))) {
+        if (popupErr?.code === 'auth/popup-blocked' || popupErr?.message?.includes('popup-blocked')) {
           console.warn('Popup blocked by browser. Falling back to redirect sign-in...');
-          setError('Sign-in pop-up was blocked. Redirecting directly to Google...');
+          setError('Sign-in pop-up was blocked. Redirecting to Google...');
           await signInWithRedirect(firebaseAuth, googleProvider);
           return;
         }
         throw popupErr;
       }
     } catch (err: unknown) {
+      if (isTauriApp) {
+        setError(typeof err === 'string' ? err : 'Could not start Google sign-in. Please try again.');
+        return;
+      }
       await signOut(firebaseAuth).catch(() => undefined);
       const code = (err as any)?.code;
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'CANCELLED') {
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         return;
       }
       if (code === 'auth/network-request-failed') {
         setError('Unable to reach Google Sign-In (network error). Check your connection or sign in using Email & Password below.');
       } else if (code === 'auth/unauthorized-domain') {
-        setError('Add "tauri.localhost" to Firebase Authorised domains for desktop Google Sign-In, or sign in with Email & Password below.');
+        setError('Google sign-in is unavailable on this domain. Please sign in with email and password.');
       } else {
-        const message =
-          err instanceof Error
-            ? err.message
-            : typeof (err as { message?: unknown })?.message === 'string'
-              ? (err as { message: string }).message
-              : 'Google sign-in failed.';
+        const message = err instanceof Error ? err.message : 'Google sign-in failed.';
         setError(message);
       }
     } finally {
+      awaitingBrowser.current = false;
+      setDesktopStep(null);
       setOauthLoading(false);
     }
   };
@@ -358,11 +332,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <form onSubmit={handleSubmit} className="space-y-6">
               {error && (
                 <div className="space-y-2">
-                  <div className="p-3 text-xs rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-900 flex items-start gap-2">
+                  <div role="alert" className="p-3 text-xs rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-900 flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </div>
-                  {(error.toLowerCase().includes('pop-up') || error.toLowerCase().includes('popup')) && (
+                  {!isTauriApp && !isCapacitorNative && (error.toLowerCase().includes('pop-up') || error.toLowerCase().includes('popup')) && (
                     <button
                       type="button"
                       disabled={oauthLoading}
@@ -476,7 +450,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || oauthLoading}
                   className="inline-flex items-center justify-center min-w-[120px] px-9 py-3 rounded-[6px] bg-[#6dabe4] hover:bg-[#4f92d4] active:scale-[0.98] disabled:opacity-60 text-white text-[13px] font-medium transition-all shadow-xs"
                 >
                   {loading ? (
@@ -492,27 +466,43 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             {/* Social Login Row */}
             <div className="mt-10 flex flex-wrap items-center gap-3">
-              <span className="text-[13px] text-zinc-600 dark:text-zinc-400">
+              {!isTauriApp && <span className="text-[13px] text-zinc-600 dark:text-zinc-400">
                 {isRegister ? 'Or sign up with' : 'Or login with'}
-              </span>
+              </span>}
 
-              <div className="flex items-center gap-2">
+              <div className={isTauriApp ? 'w-full' : 'flex items-center gap-2'}>
                 <button
                   type="button"
-                  disabled={oauthLoading}
+                  disabled={loading || oauthLoading}
                   onClick={() => handleGoogleSignIn(false)}
                   title="Continue with Google"
                   aria-label="Continue with Google"
-                  className="w-8 h-8 rounded-[6px] bg-[#e72734] hover:bg-[#cf1f2b] text-white flex items-center justify-center transition-transform hover:-translate-y-0.5 active:translate-y-0 shadow-xs disabled:opacity-60"
+                  className={isTauriApp
+                    ? 'w-full py-3 rounded-md border border-zinc-300 dark:border-zinc-600 hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center justify-center gap-2 text-sm font-medium disabled:opacity-60'
+                    : 'w-8 h-8 rounded-[6px] bg-[#e72734] hover:bg-[#cf1f2b] text-white flex items-center justify-center transition-transform hover:-translate-y-0.5 active:translate-y-0 shadow-xs disabled:opacity-60'}
                 >
                   {oauthLoading ? (
-                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                   ) : (
-                    <span className="text-[13px] font-bold leading-none">G</span>
+                    <span className={isTauriApp ? 'font-bold text-blue-600 dark:text-blue-400' : 'text-[13px] font-bold leading-none'}>G</span>
                   )}
+                  {isTauriApp && 'Continue with Google'}
                 </button>
               </div>
             </div>
+
+            {desktopStep && (
+              <div role="status" className="mt-4 text-sm text-zinc-600 dark:text-zinc-300">
+                {desktopStep === 'browser' ? (
+                  <>
+                    Select <strong>Continue with Google</strong> in your browser, then choose an account.
+                    <button type="button" className="block mt-2 underline underline-offset-2" onClick={cancelBrowserLogin}>
+                      Cancel sign-in
+                    </button>
+                  </>
+                ) : 'Google sign-in complete. Opening your Daybit workspace…'}
+              </div>
+            )}
 
             {/* Terms & Copyright Footer */}
             <div className="mt-8 text-[11px] text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1">

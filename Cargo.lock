@@ -953,14 +953,18 @@ dependencies = [
 
 [[package]]
 name = "daybit-desktop"
-version = "0.3.0"
+version = "0.4.1"
 dependencies = [
+ "axum",
+ "open",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-notification",
  "tauri-plugin-shell",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

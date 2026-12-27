@@ -151,7 +151,10 @@ export class ApiClient {
     }
 
     const controller = new AbortController();
-    const timeoutMs = endpoint.startsWith('/auth/') ? 8000 : 15000;
+    // A sleeping backend may take longer than an ordinary API call to start.
+    const timeoutMs = endpoint === '/auth/firebase'
+      ? 75000
+      : endpoint.startsWith('/auth/') ? 8000 : 15000;
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
@@ -181,7 +184,7 @@ export class ApiClient {
         throw new Error(errorMsg);
       }
 
-      return res.json();
+      return await res.json();
     } finally {
       clearTimeout(timeout);
     }
@@ -246,6 +249,9 @@ export class ApiClient {
         method: 'POST',
         body: JSON.stringify({ id_token: idToken }),
       });
+      if (!data?.access_token || !data.refresh_token || !data.user?.id) {
+        throw new Error('Daybit returned an incomplete session. Please try again.');
+      }
       this.setTokens(data);
       return data;
     } catch (err) {

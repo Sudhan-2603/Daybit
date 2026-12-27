@@ -101,6 +101,22 @@ public class GoogleAuthPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void restore(PluginCall call) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) {
+            call.resolve(new JSObject());
+            return;
+        }
+        user.getIdToken(false)
+            .addOnSuccessListener(token -> {
+                JSObject result = new JSObject();
+                result.put("idToken", token.getToken());
+                call.resolve(result);
+            })
+            .addOnFailureListener(e -> call.reject("Could not restore Google sign-in.", "AUTH_ERROR"));
+    }
+
+    @PluginMethod
     public void signOut(PluginCall call) {
         FirebaseAuth.getInstance().signOut();
         Activity activity = getActivity();

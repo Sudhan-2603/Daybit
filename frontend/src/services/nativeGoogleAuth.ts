@@ -11,6 +11,7 @@ export interface NativeGoogleSignInResult {
 
 interface GoogleAuthPluginInterface {
   signIn(options?: { serverClientId?: string }): Promise<NativeGoogleSignInResult>;
+  restore(): Promise<{ idToken?: string }>;
   signOut(): Promise<void>;
 }
 
@@ -31,4 +32,8 @@ export async function signOutNativeGoogle(): Promise<void> {
   } catch {
     // Ignore native credential clear errors during logout.
   }
+}
+
+export function restoreNativeGoogle() {
+  return GoogleAuth.restore();
 }
