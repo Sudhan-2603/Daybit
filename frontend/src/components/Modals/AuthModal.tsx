@@ -351,6 +351,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 : 'w-full max-w-[340px] mx-auto'
             }
           >
+            {standalone && !isTauriApp && !isNativeAndroid() && (
+              <div className="mb-6">
+                <h1 className="text-lg font-bold tracking-tight text-zinc-900 dark:text-white">
+                  Daybit — Task Manager &amp; Productivity Suite
+                </h1>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  Plan tasks, track habits and goals, write notes, and focus with Daybit by Sudhan. Available on Web, Windows, Linux, and Android.
+                </p>
+                <a href="/about/" className="mt-3 inline-block text-sm font-medium underline underline-offset-4 text-zinc-700 dark:text-zinc-300">
+                  Explore features and downloads
+                </a>
+              </div>
+            )}
             <h2 className="text-[32px] sm:text-[36px] font-bold tracking-tight text-[#222222] dark:text-white mb-8 leading-tight">
               {isRegister ? 'Sign up' : 'Log in'}
             </h2>
